@@ -1,0 +1,1753 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb">
+  <title>VPC Field Guide — AWS Networking, Made Clear</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #28251f;
+      --muted: #746d61;
+      --line: #d8cebd;
+      --paper: #fbf7ef;
+      --canvas: #f4eee3;
+      --surface-alt: #eee6d8;
+      --blue: #64864e;
+      --blue-soft: #e5eddc;
+      --teal: #578b72;
+      --orange: #d4944b;
+      --shadow: 3px 4px 0 rgba(40, 37, 31, .12);
+      --font-body: "Segoe UI", Arial, sans-serif;
+      --font-mono: Consolas, "Courier New", monospace;
+    }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --ink: #eee7d9;
+      --muted: #b7ad9b;
+      --line: #494237;
+      --paper: #25231e;
+      --canvas: #1c1b18;
+      --surface-alt: #292720;
+      --blue-soft: #343c2c;
+      --shadow: 3px 4px 0 rgba(0, 0, 0, .28);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--canvas);
+      color: var(--ink);
+      font: 16px/1.6 var(--font-body);
+      text-rendering: optimizeLegibility;
+    }
+    button, input { font: inherit; }
+    button { color: inherit; }
+    button:focus-visible, input:focus-visible { outline: 3px solid #9db1ff; outline-offset: 2px; }
+    .app-header {
+      height: 66px;
+      padding: 0 28px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(255,255,255,.92);
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      backdrop-filter: blur(12px);
+    }
+    .brand { display: flex; align-items: center; gap: 11px; min-width: 248px; }
+    .brand-mark {
+      width: 34px; height: 34px; display: grid; place-items: center;
+      color: white; background: #f29b38; border-radius: 10px;
+      font-size: 15px; font-weight: 850; letter-spacing: -.08em;
+      box-shadow: inset 0 -3px rgba(135,70,0,.13);
+    }
+    .brand-name { font-size: 15px; font-weight: 700; letter-spacing: -.02em; }
+    .brand-sub { color: var(--muted);     font-size: 12px; margin-top: 1px; }
+    .header-divider { height: 28px; width: 1px; background: var(--line); }
+    .course-label { font-weight: 600; font-size: 14px; }
+    .header-spacer { flex: 1; }
+    .search-button, .icon-button {
+      border: 1px solid var(--line); background: var(--paper); border-radius: 9px;
+      min-height: 36px; cursor: pointer;
+    }
+    .search-button {
+      display: flex; align-items: center; gap: 10px; padding: 0 10px;
+      width: 235px; color: var(--muted); text-align: left;
+    }
+    .search-button kbd {
+      margin-left: auto; background: #f4f6fa; border: 1px solid var(--line);
+      border-radius: 4px; padding: 1px 5px; font: 11px var(--font-mono);
+    }
+    .icon-button { width: 38px; display: grid; place-items: center; color: #64728a; }
+    .layout { max-width: 1600px; margin: auto; min-height: calc(100vh - 66px); display: grid; grid-template-columns: 252px minmax(400px, 1fr) 354px; }
+    .sidebar {
+      border-right: 1px solid var(--line); background: var(--surface-alt);
+      padding: 24px 13px 30px 18px; min-height: calc(100vh - 66px);
+    }
+    .side-heading { display:flex; align-items:center; justify-content:space-between; padding: 0 9px; margin: 0 0 10px; color: #8994a6; font-size: 11px; font-weight: 760; letter-spacing: .11em; text-transform: uppercase; }
+    .course-progress { margin: 0 9px 22px; }
+    .progress-copy { display:flex; justify-content:space-between; color: #718097; font-size: 12px; margin-bottom: 7px; }
+    .progress-track { height: 4px; overflow:hidden; background:#e9edf4; border-radius:4px; }
+    .progress-fill { height:100%; width:0; border-radius:4px; background:var(--blue); transition:width .25s ease; }
+    .category { margin: 0 0 8px; }
+    .category-toggle {
+      border: 0; width:100%; display:flex; align-items:center; gap:9px; padding: 9px;
+      background:transparent; text-align:left; cursor:pointer; font-weight:700;
+      font-size: 14px; border-radius:8px;
+    }
+    .category-toggle:hover, .lesson-link:hover { background:#f0f3f9; }
+    .category-icon { width:25px; height:25px; display:grid; place-items:center; border-radius:7px; background:#edf1ff; color:var(--blue); font-size:13px; }
+    .category-toggle .count { margin-left:auto; color:#98a2b3; font-weight:500; font-size:12px; }
+    .chevron { color:#9aa4b4; font-size:12px; transition:transform .18s ease; }
+    .category.closed .chevron { transform:rotate(-90deg); }
+    .lesson-list { margin: 1px 0 0 20px; padding: 0 0 0 11px; border-left:1px solid #e6eaf1; list-style:none; }
+    .category.closed .lesson-list { display:none; }
+    .lesson-link {
+      width:100%; border:0; padding:6px 8px; text-align:left; background:transparent;
+      border-radius:6px; cursor:pointer; color:#68768d; font-size:14px;
+      line-height:1.4; display:flex; gap:8px; align-items:flex-start;
+    }
+    .lesson-link .lesson-dot { flex:0 0 5px; height:5px; margin-top:5px; border-radius:50%; background:#cbd2df; }
+    .lesson-link.active { background:var(--blue-soft); color:#2f51d3; font-weight:680; }
+    .lesson-link.active .lesson-dot { background:var(--blue); }
+
+    .main { padding: 30px 30px 48px; min-width:0; }
+    .eyebrow { color:#7c8799; font-size:11px; letter-spacing:.105em; font-weight:760; text-transform:uppercase; }
+    .title-row { display:flex; align-items:flex-start; justify-content:space-between; gap:20px; margin:8px 0 6px; }
+    h1 { margin:0; font-size: clamp(26px, 2.8vw, 34px); line-height:1.2; letter-spacing:-.035em; font-weight:700; }
+    .lesson-number { color:#8b96a8; font-size:13px; white-space:nowrap; padding-top:9px; }
+    .subtitle { margin:0; color:#748197; font-size:16px; line-height:1.6; max-width:760px; }
+    .meta-row { display:flex; gap:8px; margin-top:15px; }
+    .pill { font-size:12px; font-weight:650; color:#68768d; border:1px solid var(--line); background:var(--paper); border-radius:20px; padding:4px 10px; }
+    .pill.blue { color:#405cda; background:#f0f3ff; border-color:#e4e9ff; }
+    .visual-card {
+      margin-top:22px; border:1px solid var(--line); background:var(--paper);
+      border-radius:13px; box-shadow:var(--shadow); overflow:hidden;
+    }
+    .visual-top { display:flex; align-items:center; justify-content:space-between; padding:13px 17px; border-bottom:1px solid #edf0f5; }
+    .visual-title { display:flex; align-items:center; gap:8px; font-size:14px; font-weight:650; color:#35435b; }
+    .live-dot { height:7px; width:7px; border-radius:50%; background:#24b99b; box-shadow:0 0 0 4px #e6faf5; }
+    .region { color:#8a95a5; font-size:12px; font-family:var(--font-mono); }
+    .diagram-wrap { position:relative; background:linear-gradient(180deg,var(--paper) 0%,var(--surface-alt) 100%); }
+    .diagram { width:100%; height:auto; min-height:270px; display:block; }
+    .vpc-boundary { fill:#f8faff; stroke:#93a6f2; stroke-width:1.5; stroke-dasharray:6 5; }
+    .subnet-public { fill:#fff9f1; stroke:#efc489; stroke-width:1.3; }
+    .subnet-private { fill:#f1fbf9; stroke:#9ad9cd; stroke-width:1.3; }
+    .subnet-isolated { fill:#f7f5ff; stroke:#c6b8eb; stroke-width:1.3; }
+    .zone-box { fill:#f6f8fc; stroke:#d4ddeb; stroke-width:1.3; stroke-dasharray:5 4; }
+    .zone-vpc { fill:#f5f7ff; stroke:#aab8e7; }
+    .zone-public { fill:#fff9f1; stroke:#efc489; }
+    .zone-private { fill:#f1fbf9; stroke:#9ad9cd; }
+    .zone-isolated { fill:#f7f5ff; stroke:#c6b8eb; }
+    .node-box { fill:#fff; stroke:#dfe5ee; stroke-width:1.25; transition:stroke .25s,filter .25s,opacity .25s; }
+    .node-label { fill:#43516a; font-size:14px; font-weight:600; text-anchor:middle; }
+    .node-label.long { font-size:12px; }
+    .node-small { fill:#8793a7; font-size:12px; text-anchor:middle; }
+    .zone-label { fill:#8290a6; font-size:12px; font-weight:600; letter-spacing:.025em; }
+    .route-line { fill:none; stroke:#bac5d8; stroke-width:1.6; stroke-dasharray:5 5; }
+    .route-line.return { stroke:#9eb8b0; }
+    .node.is-highlighted .node-box { stroke:#4263eb; stroke-width:2; filter:drop-shadow(0 3px 7px rgba(66,99,235,.2)); }
+    .node.is-highlighted .node-label { fill:#304ac3; }
+    .node.is-dim { opacity:.42; }
+    .packet { fill:#4263eb; stroke:#fff; stroke-width:2; filter:drop-shadow(0 2px 4px rgba(44,76,190,.45)); }
+    .packet.returning { fill:#12a68d; }
+    .map-legend { position:absolute; bottom:11px; right:14px; display:flex; gap:12px; color:#8290a2; font-size:12px; background:var(--paper); padding:6px 9px; border:1px solid var(--line); border-radius:6px; }
+    .legend-item { display:flex; align-items:center; gap:5px; }
+    .legend-dot { width:6px;height:6px;border-radius:50%;background:#4263eb; }
+    .legend-dot.return { background:#12a68d; }
+    .step-bar { display:flex; align-items:center; gap:12px; padding:14px 16px; border-top:1px solid #edf0f5; }
+    .step-controls { display:flex; gap:6px; }
+    .round-button { width:34px;height:34px;border:1px solid var(--line);background:var(--paper);border-radius:8px;display:grid;place-items:center;cursor:pointer;color:#68768d; }
+    .round-button:hover { border-color:#bac7ef;color:#3956d8; }
+    .voice-button.active { color:#304fc9;background:var(--blue-soft);border-color:#aebcf4; }
+    .step-track { display:flex; align-items:center; flex:1; min-width:0; overflow-x:auto; scrollbar-width:thin; }
+    .step-button { border:0;background:transparent;display:flex;align-items:center;gap:7px;padding:4px 7px;color:#8b95a6;font-size:13px;cursor:pointer;white-space:nowrap;border-radius:6px; }
+    .step-button:hover { background:#f5f7fb; }
+    .step-button.active { color:#304fc9;font-weight:700; }
+    .step-index { width:22px;height:22px;border:1px solid #dfe4ed;border-radius:50%;display:grid;place-items:center;font-size:12px;background:#fff; }
+    .step-button.active .step-index { color:white;background:var(--blue);border-color:var(--blue); }
+    .step-connector { height:1px; min-width:8px; flex:1; background:#e3e7ef; }
+
+    .right-rail { border-left:1px solid var(--line); background:var(--paper); padding:28px 21px 32px; }
+    .lesson-status { display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; }
+    .step-count { font-size:12px; color:#69778d; font-weight:680; }
+    .type-tag { color:#3e5bd2; background:#eff2ff; padding:4px 8px; border-radius:20px; font-size:11px; font-weight:700; }
+    .detail-title { margin:0 0 10px; font-size:22px; line-height:1.3; letter-spacing:-.025em; font-weight:650; }
+    .detail-copy { margin:0; color:#68768c; font-size:15px; line-height:1.7; }
+    .stage-card { margin-top:18px; padding:14px; border:1px solid var(--line); background:var(--surface-alt); border-radius:9px; }
+    .stage-heading { color:#34435b;font-size:14px;font-weight:650;display:flex;align-items:center;gap:8px; }
+    .stage-heading .stage-number { width:22px;height:22px;display:grid;place-items:center;background:#eaf0ff;color:#3d5bd8;border-radius:6px;font-size:12px; }
+    .stage-copy { margin:7px 0 0 30px;color:#78859a;font-size:14px;line-height:1.65; }
+    .takeaway { margin-top:12px; padding:12px; border-left:2px solid #e8a34e; background:#fff9f0; border-radius:0 8px 8px 0; }
+    .takeaway-label { color:#a66b25;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em; }
+    .takeaway p { margin:5px 0 0;color:#786548;font-size:14px;line-height:1.65; }
+    .what-changed { margin-top:18px; }
+    .what-changed h3, .learn-next h3 { margin:0 0 9px;color:#718097;font-size:11px;letter-spacing:.06em;text-transform:uppercase; }
+    .changed-row { display:flex;align-items:flex-start;gap:8px;margin:7px 0;color:#536178;font-size:13px; }
+    .plus { color:#14977f;font-weight:800; }
+    .rail-nav { display:flex;gap:8px;margin-top:22px;padding-top:16px;border-top:1px solid #edf0f5; }
+    .nav-button { min-height:42px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:#5f6e85;font-size:14px;font-weight:600;cursor:pointer; }
+    .nav-button.next { flex:1;background:var(--blue);color:#fff;border-color:var(--blue); }
+    .nav-button:disabled { opacity:.4;cursor:not-allowed; }
+    .keyboard-hint { color:#9aa4b3;text-align:center;margin-top:11px;font-size:12px; }
+    .learn-next { border-top:1px solid #edf0f5;margin-top:21px;padding-top:16px; }
+    .learn-next ul { list-style:none;padding:0;margin:0; }
+    .learn-next li { display:flex;gap:8px;margin:8px 0;color:#728097;font-size:13px; }
+    .check { color:#13a188;font-weight:800; }
+    .overlay { position:fixed;inset:0;z-index:10;background:rgba(20,29,48,.25);display:none;align-items:flex-start;justify-content:center;padding:15vh 16px 20px; }
+    .overlay.open { display:flex; }
+    .search-dialog { width:min(520px,100%);border:1px solid #e4e8f0;border-radius:13px;background:#fff;box-shadow:0 22px 80px rgba(19,31,56,.19);overflow:hidden; }
+    .search-input-wrap { padding:13px 16px;display:flex;align-items:center;gap:10px;border-bottom:1px solid #edf0f5; }
+    .search-input { width:100%;border:0;outline:0!important;font-size:16px;color:var(--ink); }
+    .search-results { max-height: min(55vh,430px);overflow:auto;padding:7px; }
+    .search-result { border:0;background:transparent;width:100%;padding:10px;text-align:left;border-radius:8px;cursor:pointer; }
+    .search-result:hover,.search-result:focus { background:#f1f4ff; }
+    .result-title { font-size:14px;font-weight:600; }
+    .result-category { margin-top:2px;color:#8792a4;font-size:12px; }
+    .empty-results { padding:20px 12px;color:#7a8799;font-size:12px;text-align:center; }
+    .mobile-menu { display:none; }
+    :root[data-theme="dark"] body,
+    :root[data-theme="dark"] .sidebar,
+    :root[data-theme="dark"] .right-rail { color:var(--ink); }
+    :root[data-theme="dark"] .app-header { background:rgba(17,26,39,.94); }
+    :root[data-theme="dark"] .sidebar,
+    :root[data-theme="dark"] .right-rail { background:var(--surface-alt); }
+    :root[data-theme="dark"] .search-button,
+    :root[data-theme="dark"] .icon-button,
+    :root[data-theme="dark"] .round-button,
+    :root[data-theme="dark"] .nav-button,
+    :root[data-theme="dark"] .search-dialog { background:var(--paper); color:var(--ink); border-color:var(--line); }
+    :root[data-theme="dark"] .search-button kbd,
+    :root[data-theme="dark"] .category-toggle:hover,
+    :root[data-theme="dark"] .lesson-link:hover,
+    :root[data-theme="dark"] .step-button:hover,
+    :root[data-theme="dark"] .search-result:hover,
+    :root[data-theme="dark"] .search-result:focus { background:#202c3d; }
+    :root[data-theme="dark"] .category-icon,
+    :root[data-theme="dark"] .pill.blue,
+    :root[data-theme="dark"] .type-tag,
+    :root[data-theme="dark"] .stage-heading .stage-number { background:#202c48; color:#aabaff; border-color:#2b3b64; }
+    :root[data-theme="dark"] .pill,
+    :root[data-theme="dark"] .visual-card,
+    :root[data-theme="dark"] .stage-card,
+    :root[data-theme="dark"] .map-legend { background:var(--paper); border-color:var(--line); }
+    :root[data-theme="dark"] .visual-top,
+    :root[data-theme="dark"] .step-bar,
+    :root[data-theme="dark"] .learn-next,
+    :root[data-theme="dark"] .rail-nav,
+    :root[data-theme="dark"] .search-input-wrap { border-color:var(--line); }
+    :root[data-theme="dark"] .visual-title,
+    :root[data-theme="dark"] .stage-heading { color:#dce5f4; }
+    :root[data-theme="dark"] .detail-copy,
+    :root[data-theme="dark"] .stage-copy,
+    :root[data-theme="dark"] .takeaway p,
+    :root[data-theme="dark"] .changed-row,
+    :root[data-theme="dark"] .learn-next li { color:#b0bdd0; }
+    :root[data-theme="dark"] .takeaway { background:#2b251c; border-left-color:#e8a34e; }
+    :root[data-theme="dark"] .takeaway-label { color:#f0bb73; }
+    :root[data-theme="dark"] .step-index { background:#182232; border-color:#3a4659; color:#afbdd1; }
+    :root[data-theme="dark"] .search-input { background:transparent; color:var(--ink); }
+    :root[data-theme="dark"] .diagram-wrap { background:linear-gradient(180deg,#141d2a 0%,#101927 100%); }
+    :root[data-theme="dark"] .vpc-boundary,
+    :root[data-theme="dark"] .zone-vpc { fill:#172338; stroke:#536aa9; }
+    :root[data-theme="dark"] .subnet-public,
+    :root[data-theme="dark"] .zone-public { fill:#30291f; stroke:#82653e; }
+    :root[data-theme="dark"] .subnet-private,
+    :root[data-theme="dark"] .zone-private { fill:#142b2b; stroke:#3a7770; }
+    :root[data-theme="dark"] .subnet-isolated,
+    :root[data-theme="dark"] .zone-isolated { fill:#241f35; stroke:#65548d; }
+    :root[data-theme="dark"] .node-box { fill:#1b2737; stroke:#3a475a; }
+    :root[data-theme="dark"] .node-label { fill:#dce5f2; }
+    :root[data-theme="dark"] .lesson-link.active { color:#b4c3ff; }
+    :root[data-theme="dark"] .node-small,
+    :root[data-theme="dark"] .zone-label { fill:#a5b2c5; }
+    :root[data-theme="dark"] .route-line { stroke:#64738a; }
+    :root[data-theme="dark"] .route-line.return { stroke:#4c9489; }
+    :root[data-theme="dark"] .node.is-highlighted .node-label { fill:#b4c3ff; }
+    :root[data-theme="dark"] .map-legend { color:#afbdd1; }
+    :root[data-theme="dark"] .overlay { background:rgba(3,8,15,.68); }
+    :root[data-theme="dark"] .result-category,
+    :root[data-theme="dark"] .empty-results { color:#9eacc0; }
+    @media (max-width: 1100px) {
+      .layout { grid-template-columns:240px minmax(360px,1fr); }
+      .right-rail { grid-column:2; border-left:0;border-top:1px solid var(--line);padding:22px 30px; }
+      .right-rail-inner { display:grid;grid-template-columns:1fr 1fr;gap:0 24px; }
+      .lesson-status,.detail-title,.detail-copy,.stage-card,.takeaway,.what-changed,.rail-nav,.keyboard-hint,.learn-next { grid-column:1 / -1; }
+      .stage-card { max-width:600px; }
+    }
+    @media (max-width: 700px) {
+      .app-header { height:58px;padding:0 14px;gap:11px; }
+      .brand { min-width:0; }
+      .brand-sub,.header-divider,.course-label { display:none; }
+      .brand-name { font-size:13px; }
+      .brand-mark { width:31px;height:31px; }
+      .search-button { width:38px;justify-content:center;padding:0; }
+      .search-button span,.search-button kbd { display:none; }
+      .layout { display:block;min-height:calc(100vh - 58px); }
+      .sidebar { display:none;position:fixed;z-index:8;top:58px;bottom:0;left:0;width:min(310px,88vw);overflow:auto;box-shadow:12px 0 30px rgba(24,38,64,.1); }
+      .sidebar.mobile-open { display:block; }
+      .mobile-menu { display:grid; }
+      .main { padding:23px 15px 26px; }
+      .title-row { gap:8px; }
+      .lesson-number { font-size:12px;padding-top:7px; }
+      .subtitle { font-size:14px; }
+      .visual-card { margin-top:17px; }
+      .diagram { min-height:210px; }
+      .step-bar { padding:10px 9px;gap:6px;flex-wrap:wrap; }
+      .step-controls { order:2; }
+      .step-track { order:1;width:100%;flex-basis:100%; }
+      .step-button { padding:4px 3px;font-size:11px;gap:4px; }
+      .step-index { width:17px;height:17px; }
+      .right-rail { padding:21px 16px 28px; }
+      .right-rail-inner { display:block; }
+      .map-legend { bottom:7px;right:6px;font-size:10px; }
+    }
+    .app-header {
+      background:var(--paper);
+      border-bottom:2px solid var(--ink);
+      gap:14px;
+      z-index:9;
+    }
+    .brand { min-width:0; }
+    .brand-mark {
+      color:var(--ink);
+      background:#f0b354;
+      border:2px solid var(--ink);
+      border-radius:7px;
+      box-shadow:2px 2px 0 var(--ink);
+    }
+    .brand-name,.course-label { font-family:var(--font-mono); }
+    .header-divider { display:none; }
+    .mobile-menu { display:grid; }
+    .icon-button,.search-button {
+      color:var(--ink);
+      border:2px solid var(--ink);
+      background:var(--paper);
+      border-radius:9px;
+      box-shadow:2px 2px 0 var(--ink);
+    }
+    .icon-button:active,.search-button:active,.nav-button:active { transform:translate(1px,1px);box-shadow:1px 1px 0 var(--ink); }
+    .search-button { width:min(280px,28vw); }
+    .search-button kbd { background:var(--surface-alt);color:var(--ink);border-color:var(--ink); }
+    .nav-backdrop {
+      display:none;
+      position:fixed;
+      inset:66px 0 0;
+      z-index:7;
+      border:0;
+      background:rgba(40,37,31,.32);
+    }
+    .nav-backdrop.open { display:block; }
+    .layout {
+      display:block;
+      max-width:1180px;
+      min-height:0;
+      margin:0 auto;
+    }
+    .sidebar {
+      position:fixed;
+      z-index:8;
+      top:66px;
+      bottom:0;
+      left:0;
+      width:min(350px,88vw);
+      min-height:0;
+      overflow:auto;
+      background:var(--paper);
+      border-right:2px solid var(--ink);
+      box-shadow:4px 0 0 rgba(40,37,31,.12);
+      transform:translateX(-105%);
+      visibility:hidden;
+      transition:transform .2s ease,visibility .2s ease;
+    }
+    .sidebar.mobile-open { display:block;transform:translateX(0);visibility:visible; }
+    .main { padding:34px 30px 28px; }
+    .eyebrow,.lesson-number,.region,.pill,.visual-title,.step-button,.step-index,
+    .side-heading,.progress-copy,.category-toggle,.lesson-link,.type-tag,
+    .step-count,.takeaway-label,.what-changed h3,.learn-next h3,.keyboard-hint {
+      font-family:var(--font-mono);
+    }
+    .eyebrow { color:var(--muted);font-size:12px;letter-spacing:.04em; }
+    h1 { font-family:var(--font-mono);font-size:clamp(28px,4vw,42px);letter-spacing:-.055em; }
+    .title-row { align-items:center;margin:10px 0 8px; }
+    .title-meta { display:flex;flex-direction:column;align-items:flex-end;gap:3px; }
+    .lesson-number { color:var(--muted);font-size:13px; }
+    .subtitle { max-width:900px;color:var(--muted);font-size:16px; }
+    .meta-row { flex-wrap:wrap;gap:9px;margin:0; }
+    .pill {
+      color:var(--ink);
+      background:var(--paper);
+      border:1.5px solid var(--ink);
+      border-radius:8px;
+      box-shadow:2px 2px 0 var(--ink);
+      padding:5px 10px;
+      font-size:12px;
+    }
+    .pill.blue { color:var(--ink);background:#dce9ce;border-color:var(--ink); }
+    .visual-card {
+      margin-top:23px;
+      border:2px solid var(--ink);
+      border-radius:15px;
+      box-shadow:4px 5px 0 var(--ink);
+    }
+    .visual-top { padding:14px 18px;border-bottom:2px solid var(--ink); }
+    .visual-title { color:var(--ink);font-size:14px; }
+    .live-dot { background:#6c9c57;box-shadow:0 0 0 4px #e4edd9; }
+    .region { color:var(--muted);font-size:12px; }
+    .simulation-stats { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:12px 16px 0; }
+    .stat-card {
+      display:flex;flex-direction:column;gap:3px;min-width:0;padding:8px 11px;
+      border:1.5px solid var(--ink);border-radius:8px;background:var(--paper);
+      box-shadow:2px 2px 0 rgba(40,37,31,.18);
+    }
+    .stat-card span { color:var(--muted);font:10px var(--font-mono);letter-spacing:.07em; }
+    .stat-card strong { overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 13px var(--font-mono); }
+    .diagram-wrap {
+      background-color:var(--paper);
+      background-image:
+        repeating-linear-gradient(45deg,transparent 0 13px,rgba(74,67,55,.055) 13px 14px),
+        repeating-linear-gradient(-45deg,transparent 0 13px,rgba(74,67,55,.055) 13px 14px);
+    }
+    .diagram { min-height:340px; }
+    .vpc-boundary,.zone-vpc { fill:#edf0e5;stroke:#8a987b; }
+    .subnet-public,.zone-public { fill:#f8e9ca;stroke:#c79b56; }
+    .subnet-private,.zone-private { fill:#e3efdf;stroke:#779d71; }
+    .subnet-isolated,.zone-isolated { fill:#ece5f1;stroke:#9b88ae; }
+    .zone-box { stroke-width:2;stroke-dasharray:5 4; }
+    .node-box { fill:#fffaf0;stroke:#39352e;stroke-width:2; }
+    .node-label { fill:#302c26;font-family:var(--font-mono);font-size:13px;font-weight:700; }
+    .node-label.long { font-size:11px; }
+    .node-small,.zone-label { fill:#675f53;font-family:var(--font-mono);font-size:11px; }
+    .route-line { stroke:#39352e;stroke-width:2;stroke-dasharray:6 5; }
+    .route-line.return { stroke:#568b71; }
+    .arrowhead { fill:#39352e; }
+    .arrowhead.return { fill:#568b71; }
+    .node.is-highlighted .node-box { stroke:#64864e;stroke-width:3;filter:drop-shadow(3px 3px 0 rgba(40,37,31,.2)); }
+    .node.is-highlighted .node-label { fill:#4e713e; }
+    .packet { fill:#64864e;stroke:#fffaf0;stroke-width:2; }
+    .packet.returning { fill:#578b72; }
+    .map-legend { color:var(--ink);border:1.5px solid var(--ink);box-shadow:2px 2px 0 var(--ink); }
+    .step-bar { border-top:2px solid var(--ink);background:var(--paper);flex-wrap:wrap; }
+    .round-button {
+      color:var(--ink);border:1.5px solid var(--ink);background:var(--paper);
+      border-radius:8px;box-shadow:2px 2px 0 var(--ink);
+    }
+    .round-button:hover { border-color:var(--blue);color:var(--blue); }
+    .step-track { gap:3px; }
+    .step-button { color:var(--muted);font-size:12px; }
+    .step-button:hover { background:var(--surface-alt); }
+    .step-index { color:var(--ink);background:var(--paper);border:1.5px solid var(--ink); }
+    .step-button.active { color:var(--ink); }
+    .step-button.active .step-index { background:#c9dfa9;color:var(--ink);border-color:var(--ink); }
+    .step-connector { height:2px;background:var(--line); }
+    .right-rail {
+      max-width:1120px;
+      margin:0 auto;
+      padding:8px 30px 140px;
+      border:0;
+      background:transparent;
+    }
+    .right-rail-inner {
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:0 20px;
+      padding:22px;
+      border:2px solid var(--ink);
+      border-radius:14px;
+      background:var(--paper);
+      box-shadow:3px 4px 0 rgba(40,37,31,.12);
+    }
+    .lesson-status,.detail-title,.detail-copy,.rail-nav,.keyboard-hint,.learn-next { grid-column:1/-1; }
+    .lesson-status { margin-bottom:12px; }
+    .step-count { color:var(--muted);font-size:12px; }
+    .type-tag { color:var(--ink);background:#e5eddc;border:1.5px solid var(--ink);border-radius:7px;font-size:11px; }
+    .detail-title { font-family:var(--font-mono);font-size:24px; }
+    .detail-copy { color:var(--muted);font-size:16px; }
+    .stage-card,.takeaway {
+      align-self:start;
+      margin-top:18px;
+      border:1.5px solid var(--ink);
+      border-radius:10px;
+      box-shadow:2px 2px 0 var(--ink);
+      background:#f3eddf;
+    }
+    .stage-heading { color:var(--ink);font-family:var(--font-mono); }
+    .stage-heading .stage-number { background:#dce9ce;color:var(--ink); }
+    .stage-copy,.takeaway p { color:#625a4e; }
+    .visual-card > .stage-card {
+      margin:0;padding:15px 18px;border:0;border-top:2px solid var(--ink);
+      border-radius:0;background:var(--surface-alt);box-shadow:none;
+    }
+    .visual-card > .stage-card .lesson-status { margin-bottom:9px; }
+    .visual-card > .stage-card .stage-copy { font-size:15px; }
+    @media (min-width: 901px) {
+      .visual-card {
+        display:grid;
+        grid-template-columns:minmax(0,1fr) 330px;
+        grid-template-rows:auto auto minmax(340px,auto) auto;
+      }
+      .visual-top { grid-column:1/-1;grid-row:1; }
+      .simulation-stats { grid-column:1/-1;grid-row:2; }
+      .diagram-wrap { grid-column:1;grid-row:3;min-width:0; }
+      .visual-card > .stage-card {
+        grid-column:2;grid-row:3;align-self:stretch;display:flex;flex-direction:column;
+        justify-content:center;padding:24px;border-top:0;border-left:2px solid var(--ink);
+      }
+      .step-bar { grid-column:1/-1;grid-row:4; }
+    }
+    @media (max-width: 900px) {
+      .visual-card { display:block; }
+      .visual-card > .stage-card { border-left:0;border-top:2px solid var(--ink); }
+    }
+    .takeaway { border-left:4px solid #d4944b;background:#fbf0d9; }
+    .takeaway-label { color:#8d5d26; }
+    .what-changed { margin-top:20px; }
+    .what-changed h3,.learn-next h3 { color:var(--muted); }
+    .changed-row,.learn-next li { color:#514b41; }
+    .rail-nav {
+      position:fixed;
+      z-index:6;
+      left:0;
+      right:0;
+      bottom:0;
+      margin:0;
+      padding:11px max(16px,calc((100vw - 780px)/2));
+      border-top:2px solid var(--ink);
+      background:var(--paper);
+      box-shadow:0 -3px 0 rgba(40,37,31,.1);
+    }
+    .nav-button {
+      min-height:48px;
+      border:2px solid var(--ink);
+      border-radius:9px;
+      background:var(--paper);
+      box-shadow:2px 2px 0 var(--ink);
+      color:var(--ink);
+      font-family:var(--font-mono);
+      font-weight:700;
+    }
+    .nav-button.next { background:#cfe4b5;color:var(--ink);border-color:var(--ink); }
+    .nav-button:disabled { opacity:.42; }
+    .keyboard-hint { display:none; }
+    .learn-next { margin-top:20px;padding-top:16px;border-top:1.5px solid var(--line); }
+    .search-dialog { border:2px solid var(--ink);border-radius:12px;background:var(--paper);box-shadow:4px 5px 0 var(--ink); }
+    .search-input-wrap,.search-results { border-color:var(--line); }
+    .search-result:hover,.search-result:focus { background:var(--surface-alt); }
+    :root[data-theme="dark"] .app-header,
+    :root[data-theme="dark"] .visual-card,
+    :root[data-theme="dark"] .visual-top,
+    :root[data-theme="dark"] .step-bar,
+    :root[data-theme="dark"] .round-button,
+    :root[data-theme="dark"] .map-legend,
+    :root[data-theme="dark"] .stat-card,
+    :root[data-theme="dark"] .right-rail-inner,
+    :root[data-theme="dark"] .nav-button,
+    :root[data-theme="dark"] .search-dialog { background:var(--paper);border-color:var(--ink); }
+    :root[data-theme="dark"] .brand-mark { color:#28251f;background:#f0b354; }
+    :root[data-theme="dark"] .pill,
+    :root[data-theme="dark"] .pill.blue,
+    :root[data-theme="dark"] .type-tag { color:var(--ink);background:#343c2c;border-color:var(--ink); }
+    :root[data-theme="dark"] .diagram-wrap {
+      background-color:#25231e;
+      background-image:
+        repeating-linear-gradient(45deg,transparent 0 13px,rgba(238,231,217,.055) 13px 14px),
+        repeating-linear-gradient(-45deg,transparent 0 13px,rgba(238,231,217,.055) 13px 14px);
+    }
+    :root[data-theme="dark"] .vpc-boundary,:root[data-theme="dark"] .zone-vpc { fill:#303329;stroke:#889577; }
+    :root[data-theme="dark"] .subnet-public,:root[data-theme="dark"] .zone-public { fill:#3b3225;stroke:#b08b52; }
+    :root[data-theme="dark"] .subnet-private,:root[data-theme="dark"] .zone-private { fill:#29372b;stroke:#71916d; }
+    :root[data-theme="dark"] .subnet-isolated,:root[data-theme="dark"] .zone-isolated { fill:#352d3b;stroke:#9b88ae; }
+    :root[data-theme="dark"] .node-box { fill:#333027;stroke:#c8bead; }
+    :root[data-theme="dark"] .node-label { fill:#eee7d9; }
+    :root[data-theme="dark"] .node-small,:root[data-theme="dark"] .zone-label { fill:#c1b7a5; }
+    :root[data-theme="dark"] .route-line { stroke:#d4cbbb; }
+    :root[data-theme="dark"] .route-line.return { stroke:#79b096; }
+    :root[data-theme="dark"] .arrowhead { fill:#d4cbbb; }
+    :root[data-theme="dark"] .arrowhead.return { fill:#79b096; }
+    :root[data-theme="dark"] .node.is-highlighted .node-label { fill:#d3e6ba; }
+    :root[data-theme="dark"] .map-legend { color:var(--ink); }
+    :root[data-theme="dark"] .stat-card { box-shadow:2px 2px 0 rgba(0,0,0,.35); }
+    :root[data-theme="dark"] .stage-card { background:#302d25;border-color:var(--ink); }
+    :root[data-theme="dark"] .stage-heading,:root[data-theme="dark"] .stage-copy,
+    :root[data-theme="dark"] .changed-row,:root[data-theme="dark"] .learn-next li { color:var(--ink); }
+    :root[data-theme="dark"] .takeaway { background:#3a3023;border-color:var(--ink);border-left-color:#d4944b; }
+    :root[data-theme="dark"] .takeaway p { color:#e4d7bf; }
+    :root[data-theme="dark"] .takeaway-label { color:#f0bd78; }
+    :root[data-theme="dark"] .nav-button.next { background:#3d5033;color:var(--ink); }
+    @media (max-width: 700px) {
+      .app-header { height:58px;padding:0 10px;gap:9px; }
+      .brand-name { font-size:12px; }
+      .brand-mark { width:31px;height:31px; }
+      .header-spacer { min-width:0; }
+      .search-button { width:38px;min-width:38px;justify-content:center;padding:0; }
+      .search-button span,.search-button kbd { display:none; }
+      .nav-backdrop { inset:58px 0 0; }
+      .sidebar { top:58px;width:min(330px,88vw); }
+      .main { padding:24px 15px 20px; }
+      .title-row { align-items:flex-start; }
+      .title-meta { align-items:flex-start;flex-direction:row;flex-wrap:wrap;gap:5px;margin-top:8px; }
+      .meta-row { gap:7px; }
+      h1 { font-size:clamp(25px,7vw,34px); }
+      .lesson-number { font-size:11px; }
+      .subtitle { font-size:15px; }
+      .visual-card { margin-top:18px; }
+      .visual-top { align-items:flex-start;gap:8px;flex-direction:column; }
+      .region { font-size:10px; }
+      .simulation-stats { grid-template-columns:repeat(2,minmax(0,1fr));padding:10px 10px 0;gap:7px; }
+      .stat-card { padding:7px 9px; }
+      .diagram { min-height:230px; }
+      .step-bar { padding:10px 8px;gap:7px; }
+      .step-controls { order:0; }
+      .step-track { order:1;width:100%;flex-basis:100%;overflow-x:auto; }
+      .step-button { padding:4px 3px;font-size:10px; }
+      .step-index { width:19px;height:19px; }
+      .right-rail { padding:8px 15px 125px; }
+      .right-rail-inner { display:block;padding:17px; }
+      .detail-title { font-size:20px; }
+      .stage-card,.takeaway { margin-top:14px; }
+      .rail-nav { padding:9px 12px; }
+      .nav-button { min-height:46px;font-size:12px;padding:0 10px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *,*::before,*::after { scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="app-header">
+    <button class="icon-button mobile-menu" id="menuButton" aria-label="Open course lessons" aria-expanded="false">☰</button>
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">aws</div>
+      <div><div class="brand-name">VPC Field Guide</div><div class="brand-sub">AWS networking, made clear</div></div>
+    </div>
+    <div class="header-divider"></div>
+    <div class="course-label">Learn by following the traffic</div>
+    <div class="header-spacer"></div>
+    <button class="search-button" id="searchButton" aria-label="Search lessons"><span aria-hidden="true">⌕</span><span>Search lessons &amp; concepts…</span><kbd>Ctrl K</kbd></button>
+    <button class="icon-button" id="themeButton" aria-label="Switch to dark theme" title="Switch to dark theme">☾</button>
+    <button class="icon-button" id="replayTop" aria-label="Replay animation" title="Replay animation">↻</button>
+  </header>
+  <button class="nav-backdrop" id="navBackdrop" aria-label="Close course menu" tabindex="-1"></button>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar" aria-label="Course lessons">
+      <div class="side-heading"><span>Course contents</span><span>⌄</span></div>
+      <div class="course-progress">
+        <div class="progress-copy"><span>Your learning path</span><span id="progressLabel">1 / 64</span></div>
+        <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+      </div>
+      <nav id="courseNav"></nav>
+    </aside>
+
+    <main class="main">
+      <div class="eyebrow" id="breadcrumb">VPC FIELD GUIDE &nbsp;/&nbsp; MODULE 01</div>
+      <div class="title-row">
+        <h1 id="pageTitle">Amazon VPC</h1>
+        <div class="title-meta">
+          <div class="lesson-number" id="lessonNumber">Lesson 1 of 64</div>
+          <div class="meta-row">
+            <span class="pill blue" id="categoryPill">VPC Fundamentals</span>
+            <span class="pill">Beginner friendly</span>
+            <span class="pill" id="animationStepPill">4 animated steps</span>
+          </div>
+        </div>
+      </div>
+      <p class="subtitle" id="pageSubtitle">A private, logically isolated network in AWS. Follow a request to see how its pieces work together.</p>
+
+      <section class="visual-card" aria-label="Animated VPC request diagram">
+        <div class="visual-top">
+          <div class="visual-title"><span class="live-dot"></span><span id="simulationTitle">One request through a VPC</span></div>
+          <div class="region"><span id="cycleStatus">Cycle 1 · Request starts at client</span> &nbsp;·&nbsp; us-east-1</div>
+        </div>
+          <div class="simulation-stats" aria-label="Live simulation status">
+            <div class="stat-card"><span>STEP</span><strong id="statStage">1 / 4</strong></div>
+            <div class="stat-card"><span>CYCLE</span><strong id="statCycle">Cycle 1</strong></div>
+            <div class="stat-card"><span>TRAFFIC</span><strong id="statTraffic">Request</strong></div>
+            <div class="stat-card"><span>REGION</span><strong>us-east-1</strong></div>
+          </div>
+        <div class="diagram-wrap">
+          <svg class="diagram" viewBox="0 0 820 390" role="img" aria-labelledby="diagramTitle diagramDescription">
+            <title id="diagramTitle">A request traveling through a sample AWS VPC</title>
+            <desc id="diagramDescription">A client reaches a public load balancer through an internet gateway. The request travels to a private application subnet, then to an isolated database subnet.</desc>
+            <defs>
+              <marker id="arrow" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto"><path class="arrowhead" d="M0,0 L7,3.5 L0,7 Z" fill="#39352e"></path></marker>
+              <marker id="arrowReturn" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto"><path class="arrowhead return" d="M0,0 L7,3.5 L0,7 Z" fill="#568b71"></path></marker>
+            </defs>
+            <rect x="174" y="46" width="626" height="304" rx="14" class="vpc-boundary"></rect>
+            <text x="192" y="68" class="zone-label">VPC · 10.0.0.0/16</text>
+            <rect x="192" y="91" width="178" height="225" rx="10" class="subnet-public"></rect>
+            <text x="206" y="111" class="zone-label">PUBLIC SUBNET · AZ-a</text>
+            <rect x="392" y="91" width="190" height="225" rx="10" class="subnet-private"></rect>
+            <text x="406" y="111" class="zone-label">PRIVATE SUBNET · AZ-a</text>
+            <rect x="604" y="91" width="178" height="225" rx="10" class="subnet-isolated"></rect>
+            <text x="618" y="111" class="zone-label">ISOLATED SUBNET · AZ-a</text>
+
+            <path id="path-client-igw" d="M103 201 L128 201" class="route-line" marker-end="url(#arrow)"></path>
+            <path id="path-igw-alb" d="M188 201 L202 201 L202 157 L214 157" class="route-line" marker-end="url(#arrow)"></path>
+            <path id="path-alb-app" d="M280 182 L280 205 L486 205 L486 233" class="route-line" marker-end="url(#arrow)"></path>
+            <path id="path-app-db" d="M552 259 L625 259" class="route-line" marker-end="url(#arrow)"></path>
+            <path id="path-db-app" d="M625 280 L552 280" class="route-line return" marker-end="url(#arrowReturn)"></path>
+            <path id="path-app-alb" d="M420 259 L390 259 L390 195 L280 195 L280 182" class="route-line return" marker-end="url(#arrowReturn)"></path>
+            <path id="path-alb-igw" d="M214 157 L196 157 L196 201 L188 201" class="route-line return" marker-end="url(#arrowReturn)"></path>
+            <path id="path-igw-client" d="M128 201 L103 201" class="route-line return" marker-end="url(#arrowReturn)"></path>
+            <path d="M486 285 L486 306 L338 306 L338 270 L324 270" class="route-line" marker-end="url(#arrow)"></path>
+            <path d="M218 270 L202 270 L202 235 L158 235 L158 228" class="route-line" marker-end="url(#arrow)"></path>
+
+            <g class="node" data-node="client">
+              <rect x="29" y="169" width="74" height="62" rx="9" class="node-box"></rect>
+              <text x="66" y="195" class="node-label">Client</text>
+              <text x="66" y="212" class="node-small">browser / user</text>
+            </g>
+            <g class="node" data-node="igw">
+              <rect x="128" y="174" width="60" height="54" rx="9" class="node-box"></rect>
+              <text x="158" y="197" class="node-label">IGW</text>
+              <text x="158" y="212" class="node-small">internet gateway</text>
+            </g>
+            <g class="node" data-node="alb">
+              <rect x="214" y="131" width="132" height="52" rx="9" class="node-box"></rect>
+              <text x="280" y="153" class="node-label">Load balancer</text>
+              <text x="280" y="168" class="node-small">public entry point</text>
+            </g>
+            <g class="node" data-node="app">
+              <rect x="420" y="233" width="132" height="52" rx="9" class="node-box"></rect>
+              <text x="486" y="255" class="node-label">App server</text>
+              <text x="486" y="270" class="node-small">private · security group</text>
+            </g>
+            <g class="node" data-node="db">
+              <rect x="625" y="233" width="132" height="52" rx="9" class="node-box"></rect>
+              <text x="691" y="255" class="node-label">Database</text>
+              <text x="691" y="270" class="node-small">isolated · no public route</text>
+            </g>
+            <g class="node" data-node="nat">
+              <rect x="218" y="250" width="106" height="40" rx="8" class="node-box"></rect>
+              <text x="271" y="269" class="node-label">NAT gateway</text>
+              <text x="271" y="282" class="node-small">outbound only</text>
+            </g>
+            <g class="node" data-node="route">
+              <rect x="404" y="132" width="112" height="40" rx="8" class="node-box"></rect>
+              <text x="460" y="151" class="node-label">Route table</text>
+              <text x="460" y="164" class="node-small">destination → target</text>
+            </g>
+            <circle class="packet" id="packet" cx="105" cy="201" r="6"></circle>
+            <circle class="packet returning" id="returnPacket" cx="686" cy="280" r="5" opacity="0"></circle>
+          </svg>
+          <div class="map-legend"><span class="legend-item"><span class="legend-dot"></span>request</span><span class="legend-item"><span class="legend-dot return"></span>response</span></div>
+        </div>
+        <div class="step-bar">
+          <div class="step-controls">
+            <button class="round-button" id="replayButton" aria-label="Replay this step" title="Replay (R)">↻</button>
+            <button class="round-button" id="pauseButton" aria-label="Pause animation" title="Pause (Space)">Ⅱ</button>
+            <button class="round-button voice-button" id="voiceButton" aria-label="Enable voice narration" aria-pressed="false" title="Enable voice narration">♫</button>
+          </div>
+          <div class="step-track" id="stepTrack" aria-label="Animation steps"></div>
+        </div>
+        <div class="stage-card" id="stageCard" aria-live="polite" aria-atomic="true">
+          <div class="lesson-status"><span class="step-count" id="stepCount">Step 1 of 4</span><span class="type-tag" id="lessonTypeTag">CORE CONCEPT</span></div>
+          <div class="stage-heading"><span class="stage-number" id="stageNumber">1</span><span id="stageTitle">A user makes a request</span></div>
+          <p class="stage-copy" id="stageCopy"></p>
+        </div>
+      </section>
+    </main>
+
+    <aside class="right-rail" aria-label="Lesson explanation">
+      <div class="right-rail-inner">
+        <h2 class="detail-title" id="detailTitle">Start with the VPC</h2>
+        <p class="detail-copy" id="detailCopy"></p>
+        <div class="takeaway"><div class="takeaway-label" id="takeawayLabel">Keep in mind</div><p id="takeawayText"></p></div>
+        <div class="what-changed">
+          <h3>In this lesson</h3>
+          <div class="changed-row"><span class="plus">+</span><span id="changedOne"></span></div>
+          <div class="changed-row"><span class="plus">+</span><span id="changedTwo"></span></div>
+        </div>
+        <div class="rail-nav">
+          <button class="nav-button" id="backButton">← Back</button>
+          <button class="nav-button next" id="nextButton">Next: Default VPC vs Custom VPC →</button>
+        </div>
+        <div class="keyboard-hint">← → lesson · R replay · Space pause</div>
+        <div class="learn-next">
+          <h3>You'll understand</h3>
+          <ul id="learningGoals"></ul>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="overlay" id="searchOverlay" role="dialog" aria-modal="true" aria-label="Search course lessons">
+    <div class="search-dialog">
+      <div class="search-input-wrap"><span aria-hidden="true">⌕</span><input class="search-input" id="searchInput" type="search" placeholder="Search any VPC concept…" autocomplete="off"><span class="lesson-number">ESC</span></div>
+      <div class="search-results" id="searchResults"></div>
+    </div>
+  </div>
+
+  <script>
+    const course = [
+      { title: "VPC Fundamentals", icon: "◈", lessons: [
+        ["Amazon VPC", "A Virtual Private Cloud is your logically isolated network inside AWS. You choose its IP address range, create subnets, and decide how resources connect to each other and to the internet.", "Think of a VPC as your own private network space in an AWS Region. It is the boundary in which you design addresses, routes, and network access.", "A VPC is regional; subnets and many resources live in a single Availability Zone.", "A private network boundary", "How traffic enters and moves through a VPC", "How subnets, routes, and security controls fit together"],
+        ["Default VPC vs Custom VPC", "A default VPC is created automatically in many AWS accounts, with a subnet in each Availability Zone and internet connectivity preconfigured. A custom VPC is designed by you to match your address plan and security needs.", "Default is convenient for getting started; custom gives you explicit control over CIDRs, subnets, routes, and gateways.", "A default VPC is still a real VPC—you can change its resources, but its original setup may not suit production.", "The difference between quick start and deliberate design", "Which network settings you control", "Why production networks are often custom"],
+        ["Regions and Availability Zones", "A Region is a separate geographic area. Each Region contains multiple isolated Availability Zones (AZs), which are independent locations with separate power and networking.", "A VPC spans a Region. Each subnet belongs to exactly one AZ, so create subnets in multiple AZs to build resilient designs.", "An AZ is not a subnet; a subnet is placed in one AZ.", "Where the network exists", "How subnets map to AZs", "How multiple AZs improve availability"],
+        ["IPv4 and IPv6", "IPv4 uses 32-bit addresses such as 10.0.1.25. IPv6 uses 128-bit addresses such as 2001:db8::25 and provides a vastly larger address space. A VPC can use IPv4, IPv6, or dual-stack addressing.", "Choose address ranges and protocol support early, then ensure routes and security rules support the address family your workload uses.", "Adding IPv6 requires IPv6 routes and security rules; IPv4 connectivity does not automatically provide it.", "Two address families", "How address support affects routing", "Why IPv6 needs its own security rules"],
+        ["Public IP vs Private IP", "Private IP addresses are used for communication inside private networks. A public IPv4 address is reachable over the internet when routes and security rules allow it. Public addressing alone does not grant access.", "Instances in a private subnet can communicate privately without being directly internet-reachable.", "Internet reachability requires a public address, a route to an internet gateway, and permissive security controls.", "Addressing versus reachability", "How routes and rules complete the path", "Why private addresses are not internet routes"],
+        ["Elastic IP", "An Elastic IP is a static public IPv4 address allocated to your AWS account. You can associate it with supported resources and remap it when needed.", "It provides a stable IPv4 endpoint, unlike an automatically assigned public address that can change after a stop and start.", "Elastic IPs are public IPv4 addresses; plan for cost and release addresses you no longer need.", "Stable public IPv4 addressing", "How an address is associated with a resource", "Why static addresses should be used deliberately"],
+        ["CIDR Blocks", "A CIDR block describes an IP address range using an address and prefix length, such as 10.0.0.0/16. The prefix tells you how many leading bits identify the network.", "Pick a VPC CIDR that leaves room for subnets and avoids overlap with connected networks such as on-premises environments.", "Overlapping CIDRs make many network connections and routing designs difficult or impossible.", "The size and boundaries of an address range", "How subnet ranges fit inside a VPC range", "Why address planning matters before connecting networks"],
+        ["Subnetting", "Subnetting divides a larger network range into smaller ranges. In a VPC, each subnet has its own CIDR block and belongs to one Availability Zone.", "Separate public-facing, application, and data resources into appropriately sized subnets in multiple AZs.", "AWS reserves five IPv4 addresses in every subnet, so not every address in the CIDR is assignable.", "Smaller network zones inside a VPC", "How each subnet receives an address range", "How subnet placement supports architecture and availability"]
+      ]},
+      { title: "Subnets", icon: "▦", lessons: [
+        ["Public Subnet", "A subnet is considered public when its associated route table has a route to an internet gateway. Resources still need suitable public addressing and permissive security rules to communicate with the internet.", "The route table makes the subnet public; the subnet name itself does not.", "A public route does not mean every resource in the subnet is publicly reachable.", "A subnet with an internet-bound route", "What an internet gateway route changes", "Why each resource still needs the right address and rules"],
+        ["Private Subnet", "A private subnet has no direct route to an internet gateway. Resources can still reach other VPC resources and may reach the internet outbound through a NAT gateway.", "Keep application servers private and allow only the specific paths they need.", "A NAT gateway allows initiated outbound connections; it does not accept unsolicited inbound internet connections.", "A workload without direct internet ingress", "How private resources reach approved destinations", "The role of a NAT gateway"],
+        ["Isolated Subnet", "An isolated subnet has no route to the internet, including through a NAT gateway. It is commonly used for databases or other resources that should only be reached through private network paths.", "Isolated is about routing, not a special subnet type. Its route table contains only the VPC local route (and any intentional private routes).", "An isolated subnet can still communicate over allowed VPC-local paths.", "A subnet with no internet path", "Which routes are absent", "How private in-VPC access remains possible"],
+        ["Reserved IP Addresses", "AWS reserves the first four and the final IPv4 address in each subnet CIDR for network use. For example, in 10.0.0.0/24, five addresses are unavailable for your resources.", "Account for AWS-reserved addresses when estimating usable subnet capacity.", "A /28 IPv4 subnet has 16 total addresses but only 11 assignable addresses.", "Usable versus reserved subnet addresses", "How a subnet's range is carved out", "Why capacity is lower than the CIDR's total"],
+        ["Auto-assign Public IP", "A subnet setting can automatically assign a public IPv4 address to instances launched into it. Launch-time settings can also affect assignment.", "Use it when instances in a public subnet need a public IPv4 address, and disable it for private workloads.", "Auto-assignment provides an address, not a route or permission to access the instance.", "How an instance receives a public IPv4 address", "Which subnet setting controls assignment", "Why routes and security groups are still required"],
+        ["Multi-AZ Subnet Architecture", "For high availability, create equivalent subnets in at least two Availability Zones and distribute load balancers and application capacity across them.", "A subnet cannot span AZs. Use one subnet per AZ for each network tier, with routes and security policies aligned.", "Multi-AZ placement improves resilience but does not automatically make an application highly available.", "Replicated network tiers across AZs", "How requests can reach healthy capacity in either AZ", "Why the application and data layers also need resilience"]
+      ]},
+      { title: "Routing and Internet Connectivity", icon: "↗", lessons: [
+        ["Route Tables", "A route table contains rules that decide where subnet traffic goes. Each route has a destination CIDR and a target, such as local, an internet gateway, or a NAT gateway.", "Every subnet is associated with a route table. AWS selects the most specific matching route for a destination.", "A route directs traffic; it does not grant permission. Security groups and network ACLs still apply.", "How a packet chooses its next hop", "How destinations map to targets", "Why routing and firewall rules are separate"],
+        ["Main vs Custom Route Table", "Each VPC has a main route table, used by subnets without an explicit association. You can associate a subnet with a custom route table to give it different routes.", "Use custom route tables to keep public, private, and isolated subnet routing distinct.", "A subnet has one associated route table at a time.", "Which routing policy applies to a subnet", "How explicit associations override the default", "Why subnet tiers usually have different routes"],
+        ["Local Routes", "A VPC route table includes a local route for communication within the VPC's CIDR ranges. This enables resources in different VPC subnets to communicate at the network layer.", "The local route is present by default; security rules determine which actual traffic is allowed.", "The local route does not cross the VPC boundary.", "The built-in path inside the VPC", "How two private subnets can find each other", "Where VPC routing stops"],
+        ["Internet Gateway (IGW)", "An internet gateway attaches to a VPC and enables internet communication for resources with suitable public addressing and routes.", "A public subnet's route table typically sends 0.0.0.0/0 (and optionally ::/0) to the IGW.", "An IGW alone does not make a subnet or instance internet-reachable.", "The VPC's connection to the public internet", "How a default route reaches the IGW", "The address and security requirements for reachability"],
+        ["NAT Gateway", "A managed NAT gateway lets resources in a private subnet initiate IPv4 connections to the internet or other external destinations without accepting unsolicited inbound connections.", "Place a public NAT gateway in a public subnet and route private-subnet internet-bound traffic to it. For AZ resilience, consider a NAT gateway per AZ.", "A NAT gateway provides outbound IPv4 translation; it is not a general inbound firewall or a route to IPv6 internet.", "Outbound-only internet access for private IPv4 workloads", "How private routes use the NAT gateway", "Why AZ placement affects availability and cost"],
+        ["NAT Instance", "A NAT instance is an EC2 instance configured to forward and translate traffic for private subnets. You manage its operating system, forwarding, scaling, and availability.", "It offers more configuration flexibility but requires more operational work than a managed NAT gateway.", "Disable source/destination checks and configure forwarding and security correctly when building a NAT instance.", "A self-managed alternative for network address translation", "How instances forward traffic", "What the operator must maintain"],
+        ["NAT Gateway vs NAT Instance", "A NAT gateway is an AWS-managed service that scales without instance administration. A NAT instance is an EC2-based solution with more control but greater maintenance responsibility.", "Compare availability, throughput, protocols, customization, operations, and cost for your workload before choosing.", "Neither choice automatically makes private workloads directly reachable from the internet.", "Managed service versus self-managed forwarding", "The operational trade-offs", "How to choose based on workload needs"],
+        ["Egress-only Internet Gateway", "An egress-only internet gateway allows outbound IPv6 traffic from a VPC while preventing the internet from initiating an IPv6 connection back to your instances.", "Use it as the target for an IPv6 default route (::/0) from private subnets that need outbound IPv6.", "IPv6 does not use NAT in the same way as IPv4; use IPv6 routes and security rules.", "Outbound-only IPv6 connectivity", "How IPv6 packets leave the VPC", "How unsolicited inbound connections are blocked"]
+      ]},
+      { title: "VPC Security", icon: "⛨", lessons: [
+        ["Security Groups", "A security group is a stateful virtual firewall attached to network interfaces. It has allow rules for inbound and outbound traffic; return traffic for an allowed connection is automatically tracked.", "Allow only the required protocols, ports, and source security groups or CIDR ranges.", "Security groups contain allow rules only; they do not have explicit deny rules.", "A stateful firewall at the resource's network interface", "How an allowed connection is tracked", "How to scope access narrowly"],
+        ["Network ACLs (NACL)", "A network ACL is a stateless rule list associated with a subnet. It evaluates inbound and outbound traffic using numbered allow and deny rules.", "Use NACLs for broad subnet-level guardrails; security groups are usually the primary workload firewall.", "Because NACLs are stateless, allow both request and return traffic, including required ephemeral ports.", "A stateless filter at the subnet boundary", "How inbound and outbound rules are evaluated", "Why return traffic needs its own rule"],
+        ["Inbound and Outbound Rules", "Inbound rules control traffic entering a security group or subnet; outbound rules control traffic leaving it. The exact rule behavior differs between stateful security groups and stateless NACLs.", "Define source or destination, protocol, and port range for each required path.", "A permissive route does not bypass a firewall rule, and an allowed rule does not create a route.", "The direction and match conditions of a network rule", "How each direction is checked", "How rules pair with routes"],
+        ["Stateful vs Stateless Firewall", "Stateful firewalls remember allowed connections and permit their response traffic automatically. Stateless firewalls inspect each direction independently.", "Security groups are stateful; network ACLs are stateless. This difference is especially important for return traffic.", "With a stateless NACL, explicitly permit the response and ephemeral-port traffic.", "Connection tracking versus independent packet checks", "What happens to response packets", "The key difference between SG and NACL behavior"],
+        ["Security Group vs NACL", "Security groups attach to network interfaces and are stateful; NACLs attach to subnets and are stateless. Security groups support allow rules, while NACLs support ordered allow and deny rules.", "Use security groups to define workload access; add NACL rules only when subnet-wide filtering is needed.", "Both layers can apply to the same traffic, so a packet must satisfy both.", "Two firewall layers with different scopes", "How a packet crosses subnet and interface controls", "When each control is useful"],
+        ["Bastion Host", "A bastion host is a hardened management entry point used to access resources in private subnets. Access is typically restricted to trusted administrators and tightly controlled sources.", "Prefer managed access or private connectivity when possible. If you use a bastion, patch it, log access, and limit inbound sources.", "A bastion is an additional server to secure and maintain—not a security boundary by itself.", "A controlled administration path", "How an operator reaches a private instance", "Why minimizing public management access matters"],
+        ["AWS Systems Manager Session Manager", "Session Manager lets authorized users open a shell or port-forwarding session to managed instances without opening inbound SSH or RDP ports or maintaining a bastion host.", "Instances need SSM Agent, an appropriate IAM instance profile, and connectivity to Systems Manager endpoints.", "Session Manager still requires carefully scoped IAM permissions and audit logging.", "Managed access without inbound management ports", "How IAM-authorized sessions reach an instance", "The agent, permissions, and endpoint requirements"]
+      ]},
+      { title: "VPC Connectivity", icon: "⇄", lessons: [
+        ["VPC Peering", "VPC peering creates a private network connection between two VPCs. Peered VPCs can route traffic using their private IP addresses when routes and security rules allow it.", "Peering is one-to-one and non-transitive: a VPC cannot use a peer as a router to reach another network.", "The VPC CIDR ranges must not overlap.", "A direct private link between two VPCs", "How each VPC adds a route to the peer", "Why peering does not transitively connect networks"],
+        ["Transit Gateway", "AWS Transit Gateway is a central network hub that connects VPCs and supported on-premises networks through attachments and route tables.", "Use it to simplify connectivity as the number of networks grows, while controlling reachability with TGW route tables.", "Transit Gateway does not automatically allow every attached network to communicate; routing and security still matter.", "A hub for connecting many networks", "How attachments and TGW routes direct traffic", "How to keep connectivity intentional"],
+        ["VPC Endpoints", "VPC endpoints provide private connectivity from a VPC to supported AWS services or endpoint services without requiring an internet gateway or NAT for that path.", "Choose a gateway endpoint for supported S3 or DynamoDB access, or an interface endpoint for services supported by AWS PrivateLink.", "An endpoint is service-specific; its policies, DNS, routes, and security groups can all affect access.", "Private paths from a VPC to services", "How a request avoids public internet routing", "The difference between endpoint types"],
+        ["Gateway Endpoint", "A gateway endpoint adds a route-table target for Amazon S3 or DynamoDB so resources can reach those services privately.", "Associate the endpoint with the route tables used by the subnets that need service access, and consider its endpoint policy.", "Gateway endpoints do not use endpoint network interfaces or hourly endpoint charges.", "A route-table based private service path", "How matching service-prefix routes are added", "Which services use gateway endpoints"],
+        ["Interface Endpoint", "An interface endpoint creates elastic network interfaces with private IP addresses in selected subnets. Applications connect to the endpoint for a supported AWS service.", "Interface endpoints use AWS PrivateLink; check subnet placement, endpoint security groups, private DNS, and endpoint policies.", "Interface endpoints are billed differently from gateway endpoints.", "Private service access through endpoint network interfaces", "How DNS and private IPs direct traffic to an endpoint", "What controls access to the service"],
+        ["AWS PrivateLink", "AWS PrivateLink enables private access to supported services using interface endpoints, without exposing traffic to the public internet or requiring VPC peering.", "It is useful for consumers to reach a provider's service privately while limiting broad network connectivity.", "PrivateLink is service connectivity, not a general-purpose route between entire VPC networks.", "A private consumer-to-service connection", "How an endpoint reaches a service provider", "Why it differs from peering"],
+        ["VPC Sharing", "VPC sharing lets a VPC owner share selected subnets with other accounts in the same AWS Organization using AWS Resource Access Manager.", "The network owner manages the VPC and shared subnet infrastructure; participant accounts can create supported resources in those subnets.", "Sharing a subnet does not give participants ownership of the VPC or unrestricted access to other accounts' resources.", "One VPC used by multiple accounts", "How ownership and resource placement are shared", "The responsibilities of owner and participant accounts"],
+        ["VPC Lattice", "Amazon VPC Lattice is an application networking service for connecting, securing, and monitoring services across VPCs and accounts.", "Use service networks and access policies to connect services without managing every network-level connection yourself.", "VPC Lattice operates at the application-service connectivity layer; it does not replace all VPC routing.", "Application-aware connections across VPCs", "How service consumers discover and reach providers", "How policy and observability fit in"]
+      ]},
+      { title: "Hybrid Networking", icon: "⌁", lessons: [
+        ["Site-to-Site VPN", "AWS Site-to-Site VPN creates encrypted IPsec tunnels between a VPC-side AWS endpoint and a customer gateway device on your network.", "It can provide encrypted connectivity over the internet and is often used for hybrid access or as a backup to Direct Connect.", "Routing, tunnel configuration, and on-premises firewall rules must agree on both sides.", "Encrypted network tunnels between AWS and on-premises", "How traffic chooses a VPN tunnel", "What must be configured at each end"],
+        ["AWS Client VPN", "AWS Client VPN is a managed client-based VPN service that lets individual users securely connect to AWS and on-premises resources.", "Configure client authorization rules, authentication, target-network associations, and routes for the networks users should reach.", "A connected client is not automatically authorized to access every network.", "A secure remote-access connection", "How a user connects through a VPN endpoint", "How authorization limits reachable networks"],
+        ["AWS Direct Connect", "AWS Direct Connect provides a dedicated network connection from your location to AWS. It can offer more consistent network performance than internet-based connectivity.", "Use a virtual interface and appropriate gateway attachment to reach AWS networks. Encrypt sensitive traffic when required by your security design.", "Direct Connect is not inherently encrypted and is not an internet connection.", "A dedicated path into AWS", "How virtual interfaces connect to AWS networks", "Why routing and encryption still need consideration"],
+        ["Virtual Private Gateway", "A virtual private gateway (VGW) is the VPC-side endpoint for Site-to-Site VPN and certain Direct Connect configurations.", "Attach the VGW to a VPC and configure routes so VPC and on-premises networks know how to reach each other.", "A VGW is associated with a VPC; a customer gateway represents the customer-side device or endpoint configuration.", "The AWS-side VPN gateway", "How the VPC connects to a remote network", "How it differs from the customer gateway"],
+        ["Customer Gateway", "A customer gateway is an AWS resource representing your side of a Site-to-Site VPN connection. It includes information about your customer gateway device or endpoint.", "Provide the correct public IP and routing details, then configure the physical or software VPN device to match the AWS tunnel settings.", "The AWS customer gateway resource does not itself configure or operate your on-premises router.", "The AWS representation of the customer-side VPN endpoint", "How AWS identifies the remote VPN device", "Which configuration remains your responsibility"]
+      ]},
+      { title: "Network Interfaces and DNS", icon: "◎", lessons: [
+        ["Elastic Network Interface (ENI)", "An ENI is a virtual network interface with private IP addresses, a MAC address, security groups, and other networking attributes. It attaches to an instance in a subnet.", "ENIs help give instances stable network identities or multiple network interfaces where supported.", "An ENI is associated with a subnet and AZ; its security groups apply at the interface.", "The network attachment of an instance", "How an instance gets its IP and security policy", "How network identity can be separated from compute"],
+        ["DHCP Option Sets", "A DHCP option set controls network configuration information provided to instances, such as domain name and DNS servers.", "Associate a DHCP option set with a VPC to influence how DHCP-enabled instances configure their network settings.", "Some DHCP option changes require instances to renew their DHCP lease or restart networking to take effect.", "Configuration handed to instances over DHCP", "How instances learn DNS and domain settings", "Where to change VPC-wide DHCP options"],
+        ["DNS Resolution", "DNS resolution translates a domain name into an IP address. VPC DNS support enables instances to query DNS, including AWS-provided DNS for supported names.", "Use DNS names rather than hard-coding addresses where possible, and verify resolver rules when custom DNS is in use.", "VPC DNS resolution and DNS hostnames are separate VPC attributes.", "Turning a service name into a destination address", "How a client resolves a name before connecting", "Which VPC settings affect name resolution"],
+        ["DNS Hostnames", "The DNS hostnames VPC attribute controls whether instances with public IP addresses receive public DNS hostnames. DNS resolution controls whether DNS queries can be resolved in the VPC.", "Enable the attributes required by your design; custom VPC settings may need explicit configuration.", "Enabling DNS hostnames does not by itself make a resource internet-reachable.", "Whether instances receive DNS hostnames", "How public and private names are assigned", "How DNS settings differ from routing"],
+        ["Route 53 Resolver", "Route 53 Resolver provides DNS resolution for VPCs and can forward queries between AWS and your networks using inbound and outbound endpoints and rules.", "Use Resolver endpoints and forwarding rules for hybrid DNS, such as resolving on-premises names from AWS or VPC names from on-premises.", "Resolver endpoints need subnet placement, security rules, and appropriate forwarding rules.", "DNS query paths between AWS and other networks", "How queries enter, leave, or stay within AWS", "How hybrid DNS forwarding works"],
+        ["Private Hosted Zones", "A Route 53 private hosted zone contains DNS records for names that should resolve only within associated VPCs.", "Associate the zone with the VPCs that need access and ensure VPC DNS support and hostnames are configured appropriately.", "Private hosted zones do not publish their records to the public internet.", "Private names for services inside connected VPCs", "How a VPC resolves an internal record", "Why association and VPC DNS settings matter"]
+      ]},
+      { title: "Load Balancing", icon: "⇉", lessons: [
+        ["Elastic Load Balancer (ELB)", "Elastic Load Balancing distributes incoming connections or requests across registered targets such as EC2 instances, containers, and IP addresses.", "Choose a load balancer type based on protocol, traffic patterns, and required features, then register targets and health checks.", "A load balancer does not make unhealthy targets healthy; health checks determine where traffic is sent.", "One entry point distributing traffic to targets", "How target registration and health checks work", "How load balancing improves scale and availability"],
+        ["Application Load Balancer (ALB)", "An ALB is a Layer 7 load balancer for HTTP and HTTPS. It can route requests using hostnames, paths, headers, and other application-level rules.", "Use it for web applications and APIs that need flexible HTTP routing or TLS termination.", "An ALB is regional and requires subnets in at least two Availability Zones for normal deployments.", "HTTP-aware request routing", "How a URL or host rule selects a target group", "Where TLS and health checks fit"],
+        ["Network Load Balancer (NLB)", "An NLB is a Layer 4 load balancer for TCP, UDP, and TLS traffic. It is designed for high-performance, low-latency connection handling.", "Use it when you need transport-layer load balancing, static IP addresses, or protocols beyond HTTP.", "An NLB forwards connections; application-level path and host routing are not its role.", "Transport-layer connection distribution", "How a connection reaches a healthy target", "How NLB differs from application-layer routing"],
+        ["Gateway Load Balancer (GWLB)", "A GWLB helps deploy, scale, and manage virtual network appliances such as firewalls and intrusion detection systems in the traffic path.", "It uses a gateway load-balancer endpoint to steer traffic through appliance fleets while scaling across targets.", "GWLB is for transparent network appliance insertion, not ordinary web application balancing.", "A scalable network security appliance path", "How traffic is steered through appliances", "Where GWLB endpoints fit"],
+        ["Public vs Internal Load Balancer", "An internet-facing load balancer has publicly reachable addresses; an internal load balancer has private addresses and serves clients with private connectivity.", "Choose based on who should initiate connections, then place the load balancer in suitable subnets and configure routes and security rules.", "A public load balancer does not require every backend target to be public; targets can stay in private subnets.", "Who can reach the load balancer's entry point", "How public and private paths differ", "How private targets sit behind a public frontend"],
+        ["Target Groups", "A target group defines the backends a load balancer routes to, the protocol and port used, and the health check configuration.", "Register the right target type and configure the health-check path and thresholds to reflect actual application readiness.", "A target must pass health checks to receive traffic under normal load-balancer behavior.", "The backend pool behind a listener", "How listeners forward to target groups", "How target health changes routing"],
+        ["Health Checks", "Health checks test whether a target is ready to receive traffic. The load balancer uses the results to route requests only to healthy targets.", "Choose a health endpoint that reports application readiness and set thresholds that balance fast recovery with stability.", "A process responding on a port does not always mean the application is ready to serve requests.", "How unhealthy capacity is detected", "What the load balancer probes", "Why health checks must reflect real readiness"]
+      ]},
+      { title: "Monitoring and Troubleshooting", icon: "⌕", lessons: [
+        ["VPC Flow Logs", "VPC Flow Logs capture metadata about IP traffic to and from network interfaces, subnets, or a VPC. They can help diagnose reachability and understand traffic patterns.", "Send logs to CloudWatch Logs, Amazon S3, or supported destinations and include the fields needed for your investigations.", "Flow Logs record traffic metadata, not packet contents, and are not an instant packet-capture tool.", "Observability for accepted and rejected network flows", "How to find source, destination, ports, and action", "What Flow Logs can—and cannot—show"],
+        ["Amazon CloudWatch", "Amazon CloudWatch collects metrics, logs, and alarms for AWS resources and applications. VPC-related monitoring can include NAT gateway, load balancer, and flow-log data.", "Use metrics and alarms to detect changes such as rising errors, exhausted capacity, or unusual traffic.", "CloudWatch is an observability service; it does not by itself explain every network path or fix connectivity.", "Signals that reveal network and service behavior", "How logs and metrics complement each other", "How alarms make important changes visible"],
+        ["VPC Reachability Analyzer", "Reachability Analyzer analyzes a configured network path between supported AWS resources and identifies whether the path is reachable or where a blocking component may exist.", "Use it to check routes and network configuration when troubleshooting; it performs configuration analysis rather than sending packets.", "It is an analysis tool, not a live traffic probe or packet capture.", "A modeled check of a network path", "How routes and security configuration affect reachability", "How to narrow down a blocked path"]
+      ]},
+      { title: "Scenario-Based Practice", icon: "▣", lessons: [
+        ["Design a highly available 2-tier app", "How would you design a VPC architecture for a two-tier application that must be highly available and scalable?", "Create a VPC spanning at least two Availability Zones, with public and private application subnets in each zone. Place an internet-facing Application Load Balancer across the public subnets and an EC2 Auto Scaling group across the private application subnets. Route public subnets to an Internet Gateway; add per-AZ NAT Gateways only if the application instances need outbound internet access.", "An internet-facing load balancer does not require the application instances to have public IP addresses. Add a separate private data tier if the application has a database.", "Distribute the load balancer and application capacity across at least two AZs", "Keep application instances in private subnets behind the load balancer", "Scale the private application tier with an Auto Scaling group", {
+          title: "Highly available two-tier application",
+          subtitle: "Public load balancing spreads requests across private application capacity in multiple AZs.",
+          nodes: [
+            { id: "client", label: "Internet client", detail: "HTTPS request", x: 95 },
+            { id: "igw", label: "Internet Gateway", detail: "Public subnet route", x: 280 },
+            { id: "alb", label: "Public ALB", detail: "Spans public subnets · 2 AZs", x: 485, width: 160 },
+            { id: "app-asg", label: "Private app ASG", detail: "Instances across 2 AZs", x: 715, width: 160 }
+          ],
+          stages: [
+            { title: "Reach the public entry point", copy: "The client connects to the internet-facing load balancer through the VPC Internet Gateway.", responseTitle: "Return through the load balancer", responseCopy: "The load balancer returns the application response to the client." },
+            { title: "Distribute across Availability Zones", copy: "The load balancer sends each request to a healthy target in the private application tier.", responseTitle: "Keep capacity available", responseCopy: "Targets in another AZ can continue serving requests if one AZ becomes unavailable." },
+            { title: "Scale the application tier", copy: "An Auto Scaling group adds or replaces application instances according to its capacity and health policies.", responseTitle: "Serve the request privately", responseCopy: "Application instances respond without needing public IP addresses." }
+          ],
+          zones: [
+            { label: "PUBLIC SUBNETS · AZ-a / AZ-b", x: 205, y: 92, width: 350, height: 224, kind: "zone-public" },
+            { label: "PRIVATE APP SUBNETS · AZ-a / AZ-b", x: 575, y: 92, width: 220, height: 224, kind: "zone-private" }
+          ],
+          topicFocus: ["alb", "app-asg"]
+        }],
+        ["Control internet egress by subnet", "One subnet must have no outbound internet access, while another subnet is allowed to reach the internet. How would you configure the VPC?", "Associate each subnet with a route table that matches its egress policy. Leave out default internet routes for the restricted subnet, including an IPv6 default route if IPv6 is enabled. For controlled outbound access from the other private subnet, route internet-bound traffic through a NAT Gateway. Restrict destinations further with security controls when needed.", "A route to an Internet Gateway alone does not give private IPv4 addresses outbound internet access; public addressing is also required. A private subnet commonly uses a NAT Gateway for outbound-only access.", "Use separate route tables for the different subnet egress policies", "Give the restricted subnet no route to an internet gateway or NAT device", "Route permitted private-subnet egress through a NAT Gateway and restrict it as needed", {
+          title: "Subnet egress policies",
+          subtitle: "Different route tables give subnets different paths to the internet.",
+          nodes: [
+            { id: "restricted", label: "Restricted route table", detail: "No internet default route", x: 115, width: 175 },
+            { id: "route-table", label: "Allowed route table", detail: "0.0.0.0/0 → NAT", x: 330, width: 175 },
+            { id: "nat", label: "NAT Gateway", detail: "Allowed outbound path", x: 545 },
+            { id: "internet", label: "Public internet", detail: "Via IGW", x: 735 }
+          ],
+          stages: [
+            { title: "Apply the restricted route table", copy: "The restricted subnet has no default route to an Internet Gateway or NAT Gateway.", responseTitle: "Keep the subnet offline", responseCopy: "Without another internet path, instances in this subnet cannot initiate internet connections." },
+            { title: "Configure the permitted subnet", copy: "A separate route table sends the permitted private subnet's default route to a NAT Gateway.", responseTitle: "Return to the private subnet", responseCopy: "The NAT Gateway allows response traffic for connections initiated from the private subnet." },
+            { title: "Reach the internet through the public tier", copy: "The NAT Gateway uses a public-subnet route to an Internet Gateway for outbound IPv4 traffic.", responseTitle: "Enforce the intended policy", responseCopy: "Security groups, network ACLs, and optional network firewalls can further limit destinations." }
+          ],
+          zones: [
+            { label: "RESTRICTED SUBNET", x: 35, y: 92, width: 210, height: 224, kind: "zone-isolated" },
+            { label: "EGRESS SUBNET · NAT + IGW ROUTE", x: 270, y: 92, width: 520, height: 224, kind: "zone-public" }
+          ],
+          topicFocus: ["restricted", "route-table", "nat"]
+        }],
+        ["Allow private-subnet software updates", "Instances in a private subnet need outbound internet access to download software updates. How would you provide it without making the instances publicly reachable?", "Place a NAT Gateway in a public subnet and assign it an Elastic IP address. Ensure the public subnet has a route to an Internet Gateway, then add a 0.0.0.0/0 route from the private subnet's route table to the NAT Gateway. For high availability, use a NAT Gateway in each AZ and route each private subnet through the NAT Gateway in its own AZ.", "A NAT Gateway permits connections initiated from the private subnet; it does not allow unsolicited inbound internet connections. NAT Gateways are zonal resources, so plan for AZ failures and cross-AZ data charges. A NAT instance is a self-managed EC2 alternative that requires patching, scaling, and source/destination check configuration.", "Place a public NAT Gateway with an Elastic IP in a public subnet", "Route the private subnet's default IPv4 route to the NAT Gateway", "Use one NAT Gateway per AZ for resilient, AZ-local egress", {
+          title: "Private-subnet outbound access",
+          subtitle: "A NAT Gateway lets private instances initiate internet connections without public IPs.",
+          nodes: [
+            { id: "instance", label: "Private instance", detail: "No public IP · updates", x: 105 },
+            { id: "private-route", label: "Private route table", detail: "0.0.0.0/0 → NAT", x: 310, width: 165 },
+            { id: "nat", label: "Public NAT Gateway", detail: "Elastic IP · public subnet", x: 530, width: 165 },
+            { id: "internet", label: "Internet Gateway", detail: "Outbound internet path", x: 735, width: 155 }
+          ],
+          stages: [
+            { title: "Start from a private instance", copy: "The instance sends its software-update request using its private IP address.", responseTitle: "Receive the update response", responseCopy: "The NAT Gateway returns response traffic to the instance for its established connection." },
+            { title: "Use the private subnet route", copy: "The private route table sends the default IPv4 route to the NAT Gateway.", responseTitle: "Return through the NAT Gateway", responseCopy: "The NAT Gateway translates the source address and tracks the outbound connection." },
+            { title: "Exit through the public subnet", copy: "The NAT Gateway uses its Elastic IP and the public subnet's Internet Gateway route to reach the internet.", responseTitle: "Keep the instance private", responseCopy: "The instance needs no public IP and cannot accept unsolicited connections through the NAT Gateway." }
+          ],
+          zones: [
+            { label: "PRIVATE SUBNET", x: 35, y: 92, width: 360, height: 224, kind: "zone-private" },
+            { label: "PUBLIC SUBNET", x: 420, y: 92, width: 370, height: 224, kind: "zone-public" }
+          ],
+          topicFocus: ["instance", "private-route", "nat"]
+        }],
+        ["Connect instances with private IPs", "Two EC2 instances in the same VPC need to communicate using private IP addresses. What must you configure?", "Instances in different subnets of the same VPC can use the VPC's local route to communicate; VPC peering is not needed. Confirm that security groups allow the required traffic and that network ACLs permit both directions. The instances do not have to be in the same subnet.", "VPC peering is for communication between different VPCs. Check the local route, security groups, network ACLs, and host firewalls before adding another connection.", "Use private addresses on both instances in the same VPC", "Rely on the VPC local route between its subnets", "Allow the required protocol and ports in security groups and network ACLs", {
+          title: "Private communication inside a VPC",
+          subtitle: "The VPC local route connects subnet CIDRs without a peering connection.",
+          nodes: [
+            { id: "instance-a", label: "EC2 instance A", detail: "Private IP · subnet A", x: 105 },
+            { id: "local-route", label: "VPC local route", detail: "Routes VPC CIDR internally", x: 315, width: 155 },
+            { id: "security", label: "Security controls", detail: "SG + subnet NACL", x: 535, width: 155 },
+            { id: "instance-b", label: "EC2 instance B", detail: "Private IP · subnet B", x: 735 }
+          ],
+          stages: [
+            { title: "Send to the other private IP", copy: "Instance A targets instance B's private IP address.", responseTitle: "Reply to the private IP", responseCopy: "Instance B can return traffic over the same VPC-local path." },
+            { title: "Use the VPC local route", copy: "The VPC route table includes a local route for communication between VPC subnet CIDRs.", responseTitle: "Keep traffic inside the VPC", responseCopy: "The local route handles same-VPC traffic; no peering connection is needed." },
+            { title: "Check security rules", copy: "The destination security group and both subnet network ACLs must permit the required protocol and ports.", responseTitle: "Allow the return traffic", responseCopy: "Security groups are stateful, while network ACLs are stateless and must allow both directions." }
+          ],
+          zones: [{ label: "ONE VPC · MULTIPLE SUBNETS", x: 35, y: 92, width: 755, height: 224, kind: "zone-vpc" }],
+          topicFocus: ["instance-a", "local-route", "security", "instance-b"]
+        }],
+        ["Apply strict network access controls", "You need granular network access control for VPC resources. Which VPC controls would you use and where?", "Use security groups as stateful allow-lists on network interfaces or resources, allowing only the required application traffic. Add subnet network ACL rules for stateless subnet-boundary allow or deny controls where needed. For example, permit HTTPS to a public load balancer, allow only the load balancer security group to reach application instances, and allow only the application tier to reach the database port.", "Network ACLs are stateless, so return traffic—including ephemeral ports—must be allowed by the matching rules. Security groups do not support explicit deny rules.", "Apply least-privilege security-group rules to each tier", "Use subnet network ACLs for additional stateless boundary filters", "Verify return-path and ephemeral-port rules when using network ACLs", {
+          title: "Layered VPC traffic controls",
+          subtitle: "Security groups protect interfaces; network ACLs filter traffic at subnet boundaries.",
+          nodes: [
+            { id: "client", label: "Approved client", detail: "Required source only", x: 100 },
+            { id: "nacl", label: "Subnet NACL", detail: "Stateless boundary filter", x: 310, width: 150 },
+            { id: "sg", label: "Security group", detail: "Stateful allow rules", x: 530, width: 150 },
+            { id: "workload", label: "VPC workload", detail: "Only needed ports", x: 735 }
+          ],
+          stages: [
+            { title: "Filter at the subnet boundary", copy: "A network ACL evaluates inbound and outbound traffic using ordered, stateless rules.", responseTitle: "Permit the return path", responseCopy: "The NACL must separately allow response traffic and any required ephemeral ports." },
+            { title: "Apply the workload allow-list", copy: "The security group allows only the intended source, protocol, and port for the workload.", responseTitle: "Track the connection state", responseCopy: "Security groups automatically allow response traffic for permitted connections." },
+            { title: "Enforce defense in depth", copy: "Use NACLs for broad subnet-boundary filters and security groups for resource-specific access.", responseTitle: "Review both layers", responseCopy: "A packet must pass the route, NACL, security-group, and host-firewall checks." }
+          ],
+          zones: [
+            { label: "SUBNET BOUNDARY · NACL", x: 250, y: 92, width: 235, height: 224, kind: "zone-public" },
+            { label: "RESOURCE BOUNDARY · SG", x: 500, y: 92, width: 290, height: 224, kind: "zone-private" }
+          ],
+          topicFocus: ["nacl", "sg", "workload"]
+        }],
+        ["Isolate sensitive workloads", "How would you create an isolated environment for sensitive workloads inside a VPC?", "Place the workloads in dedicated isolated subnets whose route tables have no route to an Internet Gateway or NAT Gateway. Apply restrictive security groups and network ACLs, and use private administrative access such as Systems Manager Session Manager where appropriate. Add VPC endpoints for specifically approved AWS services if private service access is required.", "Adding a NAT route gives the subnet outbound internet connectivity, so it is no longer fully isolated from the internet. Use endpoints for private AWS-service access when supported.", "Create dedicated subnets with no internet-gateway or NAT default route", "Limit workload access with least-privilege security groups and NACLs", "Use private administration and approved VPC endpoints where needed", {
+          title: "Isolated workload environment",
+          subtitle: "Dedicated route tables keep sensitive workloads off direct internet paths.",
+          nodes: [
+            { id: "admin", label: "Administrator", detail: "Private admin path", x: 100 },
+            { id: "isolated-route", label: "Isolated route table", detail: "No IGW or NAT route", x: 315, width: 160 },
+            { id: "workload", label: "Sensitive workload", detail: "Private subnet", x: 535, width: 160 },
+            { id: "endpoint", label: "VPC endpoint", detail: "Optional private AWS access", x: 740, width: 155 }
+          ],
+          stages: [
+            { title: "Place the workload in an isolated subnet", copy: "The subnet uses a dedicated route table without an internet-gateway or NAT default route.", responseTitle: "Keep the workload unreachable from the internet", responseCopy: "Without a public route and public address, the workload has no direct internet path." },
+            { title: "Restrict administrative access", copy: "Use a controlled private administration path such as Systems Manager Session Manager.", responseTitle: "End the private session", responseCopy: "Administrators can manage supported instances without opening inbound SSH to the internet." },
+            { title: "Allow only approved AWS services", copy: "Add a VPC endpoint for an AWS service when the workload needs private access to it.", responseTitle: "Keep service traffic private", responseCopy: "Endpoint policies and IAM permissions can further restrict which resources the workload may access." }
+          ],
+          zones: [{ label: "ISOLATED SUBNET · NO INTERNET ROUTE", x: 245, y: 92, width: 545, height: 224, kind: "zone-isolated" }],
+          topicFocus: ["isolated-route", "workload", "endpoint"]
+        }],
+        ["Access Amazon S3 privately", "Application instances in a VPC need secure access to Amazon S3 without using an internet gateway or NAT Gateway. How would you configure this?", "Create an S3 gateway VPC endpoint and associate it with the route tables used by the application subnets. The endpoint adds routes for S3 traffic so instances can reach S3 privately without public IP addresses, an Internet Gateway, or NAT for that traffic. Restrict access with endpoint policies, IAM policies, and S3 bucket policies.", "An S3 gateway endpoint is associated with route tables and does not create endpoint network interfaces. Use an interface endpoint for services and access patterns that require AWS PrivateLink.", "Create an S3 gateway endpoint in the VPC", "Associate the endpoint with the application subnet route tables", "Apply least-privilege IAM, endpoint, and bucket policies", {
+          title: "Private access to Amazon S3",
+          subtitle: "An S3 gateway endpoint routes service traffic privately from selected subnets.",
+          nodes: [
+            { id: "app", label: "Private app", detail: "No public IP required", x: 100 },
+            { id: "route-table", label: "Route table", detail: "S3 prefix-list route", x: 315, width: 150 },
+            { id: "endpoint", label: "S3 gateway endpoint", detail: "Associated with route table", x: 535, width: 165 },
+            { id: "s3", label: "Amazon S3", detail: "Private service path", x: 740 }
+          ],
+          stages: [
+            { title: "Start from the private application", copy: "The application requests an S3 object using its AWS credentials and the service endpoint.", responseTitle: "Receive the object privately", responseCopy: "S3 returns data over the endpoint path to the VPC." },
+            { title: "Select the S3 route", copy: "The route table sends traffic matching the S3 prefix list to the gateway endpoint.", responseTitle: "Return through the endpoint", responseCopy: "The endpoint keeps the supported S3 traffic on the AWS network path." },
+            { title: "Authorize the request", copy: "IAM, endpoint, and bucket policies determine which S3 actions and resources are permitted.", responseTitle: "Avoid unnecessary internet egress", responseCopy: "S3 traffic does not need an Internet Gateway or NAT Gateway route." }
+          ],
+          zones: [{ label: "VPC · PRIVATE SUBNET", x: 35, y: 92, width: 600, height: 224, kind: "zone-private" }],
+          topicFocus: ["app", "route-table", "endpoint", "s3"]
+        }],
+        ["Compare NACLs and security groups", "What is the difference between a network ACL and a security group? Give a practical VPC use case.", "Security groups are stateful allow-lists attached to network interfaces or resources. Network ACLs are stateless filters associated with subnets and support both allow and deny rules. For a web application, allow HTTPS to the load balancer, allow the load balancer's security group to reach the application tier, and allow only the application tier to reach the database port; add NACL rules as a broader subnet safeguard.", "Because NACLs are stateless, configure both inbound and outbound rules, including return traffic. Security groups cannot explicitly deny traffic; traffic not allowed by their rules is blocked.", "Use security groups for stateful, resource-level allow rules", "Use NACLs for stateless subnet-level allow or deny rules", "Combine both layers for a least-privilege web-to-app-to-database path", {
+          title: "NACL and security-group comparison",
+          subtitle: "A request crosses the subnet NACL and the destination security group.",
+          nodes: [
+            { id: "client", label: "HTTPS client", detail: "Allowed source range", x: 100 },
+            { id: "nacl", label: "Network ACL", detail: "Stateless · subnet", x: 310, width: 150 },
+            { id: "sg", label: "Security group", detail: "Stateful · interface", x: 530, width: 155 },
+            { id: "app", label: "App instance", detail: "HTTPS listener", x: 740 }
+          ],
+          stages: [
+            { title: "Evaluate the subnet NACL", copy: "The NACL checks ordered inbound rules at the subnet boundary and can allow or deny traffic.", responseTitle: "Evaluate outbound NACL rules", responseCopy: "The response must also match an outbound NACL allow rule because NACLs are stateless." },
+            { title: "Check the instance security group", copy: "The security group allows the required HTTPS traffic from the approved load balancer or client.", responseTitle: "Allow the established response", responseCopy: "The stateful security group automatically permits response traffic for an allowed connection." },
+            { title: "Apply the layered use case", copy: "Use security groups for precise application-tier access and NACLs for additional subnet-wide safeguards.", responseTitle: "Keep rules understandable", responseCopy: "Prefer security groups for most workload controls; add NACL rules when a subnet-level allow or deny boundary is needed." }
+          ],
+          zones: [
+            { label: "SUBNET BOUNDARY", x: 250, y: 92, width: 235, height: 224, kind: "zone-public" },
+            { label: "INSTANCE BOUNDARY", x: 500, y: 92, width: 290, height: 224, kind: "zone-private" }
+          ],
+          topicFocus: ["nacl", "sg", "app"]
+        }],
+        ["Explain IAM users, groups, roles, and policies", "What are IAM users, groups, roles, and policies, and how do they work together?", "An IAM user is a long-term identity, usually for a person or workload that still needs direct IAM credentials. A group is a collection of users that simplifies permission assignment. A role is an identity that trusted users or AWS services assume to receive temporary credentials. A policy is a JSON permissions document that allows or denies actions on resources under specified conditions.", "Prefer federation or IAM Identity Center for workforce access and IAM roles for workloads instead of creating long-lived access keys. A group contains users, not roles, and a policy defines permissions rather than acting as an identity.", "Use groups to manage shared permissions for IAM users", "Use assumable roles and temporary credentials for AWS workloads", "Attach least-privilege policies to identities and resources", {
+          title: "IAM identities and permissions",
+          subtitle: "A trusted identity assumes a role and receives permissions from policies.",
+          nodes: [
+            { id: "identity", label: "User or service", detail: "Trusted identity", x: 100 },
+            { id: "group", label: "IAM group", detail: "Collects users", x: 310, width: 145 },
+            { id: "role", label: "IAM role", detail: "Temporary credentials", x: 530, width: 145 },
+            { id: "policy", label: "IAM policy", detail: "Allowed actions + resources", x: 740, width: 155 }
+          ],
+          stages: [
+            { title: "Identify the principal", copy: "A user or AWS service acts as a principal when it makes a request.", responseTitle: "Return the result", responseCopy: "AWS evaluates the request and returns an authorized result or an access-denied response." },
+            { title: "Assume a role when appropriate", copy: "A trusted principal can assume a role and receive temporary security credentials.", responseTitle: "Use temporary credentials", responseCopy: "The credentials are limited by the role's permissions and their expiration." },
+            { title: "Evaluate attached policies", copy: "IAM policies define allowed or denied actions, resources, and optional conditions.", responseTitle: "Apply least privilege", responseCopy: "Grant only the permissions required for the identity or workload." }
+          ],
+          zones: [{ label: "AWS IDENTITY AND ACCESS MANAGEMENT", x: 230, y: 92, width: 560, height: 224, kind: "zone-vpc" }],
+          topicFocus: ["identity", "group", "role", "policy"]
+        }],
+        ["Secure access to private instances", "Private-subnet EC2 instances must not have direct internet access, but administrators need secure access. How would you use a bastion host?", "For a bastion design, launch a hardened EC2 instance in a public subnet with a public IPv4 address and an Internet Gateway route. Allow SSH or RDP only from trusted administrator IP ranges. Allow the private instances' security groups to accept the administration port only from the bastion security group, then connect to their private IP addresses through the bastion. Prefer Systems Manager Session Manager when possible because it can provide audited access without exposing a public SSH or RDP endpoint.", "Keep private instances without public IP addresses and do not allow SSH or RDP from the whole internet. A bastion host is an additional attack surface; patch it, restrict access, monitor it, and consider Session Manager instead.", "Restrict bastion ingress to trusted administrator IP addresses", "Allow private-instance administration only from the bastion security group", "Prefer Systems Manager Session Manager when it meets the access requirements", {
+          title: "Administrative access to private instances",
+          subtitle: "A restricted bastion can relay administration traffic to private IP addresses.",
+          nodes: [
+            { id: "admin", label: "Administrator", detail: "Trusted source IP", x: 100 },
+            { id: "bastion", label: "Public bastion", detail: "SSH / RDP restricted", x: 315, width: 150 },
+            { id: "private-instance", label: "Private instance", detail: "No public IP", x: 535, width: 160 },
+            { id: "security-group", label: "Target security group", detail: "Allows bastion SG only", x: 740, width: 160 }
+          ],
+          stages: [
+            { title: "Connect from a trusted administrator IP", copy: "The bastion security group accepts SSH or RDP only from approved administrator addresses.", responseTitle: "Keep the entry point restricted", responseCopy: "Do not expose bastion management ports to all internet addresses." },
+            { title: "Relay the session through the bastion", copy: "The administrator connects to the bastion, then uses the private instance's private IP.", responseTitle: "Return through the bastion", responseCopy: "The established administrative session returns through the same controlled path." },
+            { title: "Enforce the target security group", copy: "The private instance allows its administration port only from the bastion security group.", responseTitle: "Consider Session Manager", responseCopy: "Systems Manager Session Manager can often replace the public bastion and avoid inbound SSH or RDP." }
+          ],
+          zones: [
+            { label: "PUBLIC SUBNET", x: 235, y: 92, width: 195, height: 224, kind: "zone-public" },
+            { label: "PRIVATE SUBNET", x: 450, y: 92, width: 340, height: 224, kind: "zone-private" }
+          ],
+          topicFocus: ["bastion", "private-instance", "security-group"]
+        }]
+      ]}
+    ];
+
+    function makeSimulation(lesson, config) {
+      const standardX = config.nodes.length === 3 ? [140, 410, 680] : [100, 305, 515, 720];
+      const nodes = config.nodes.map((node, index) => ({
+        ...node,
+        x: node.x || standardX[index],
+        y: node.y || 195,
+        width: node.width || 142,
+        id: node.id || `node-${index}`
+      }));
+      const segments = [];
+      const makeSegment = (from, to, direction, index) => {
+        const source = nodes[from];
+        const target = nodes[to];
+        const sign = target.x >= source.x ? 1 : -1;
+        const startX = source.x + sign * source.width / 2;
+        const endX = target.x - sign * target.width / 2;
+        const id = `sim-path-${segments.length}`;
+        segments.push({
+          path: id,
+          pathData: `M${startX} ${source.y} L${endX} ${target.y}`,
+          from,
+          to,
+          step: segments.length,
+          direction,
+          label: direction === "request" ? `${source.label} → ${target.label}` : `${source.label} ← ${target.label}`,
+          title: direction === "request" ? config.stages[index].title : config.stages[index].responseTitle,
+          copy: direction === "request" ? config.stages[index].copy : config.stages[index].responseCopy,
+          focus: [source.id, target.id]
+        });
+      };
+      for (let index = 0; index < nodes.length - 1; index += 1) {
+        makeSegment(index, index + 1, "request", index);
+      }
+      for (let index = nodes.length - 2; index >= 0; index -= 1) {
+        makeSegment(index + 1, index, "response", index);
+      }
+      return {
+        title: config.title,
+        subtitle: config.subtitle,
+        zones: config.zones || [],
+        nodes,
+        segments,
+        topicFocus: config.topicFocus || []
+      };
+    }
+
+    function simulationFor(lesson) {
+      const title = lesson.title.toLowerCase();
+      const category = lesson.category;
+      const zone = (label, x, width, kind) => ({ label, x, y: 92, width, height: 224, kind });
+      const stage = (title, copy, responseTitle, responseCopy) => ({ title, copy, responseTitle, responseCopy });
+      const stages = (items) => items.map(item => stage(...item));
+      const chain = (title, subtitle, nodes, forwardStages, options) => makeSimulation(lesson, {
+        title, subtitle, nodes, stages: stages(forwardStages), ...options
+      });
+
+      if (lesson.simulation) return makeSimulation(lesson, lesson.simulation);
+
+      if (category === "VPC Fundamentals" && title.includes("default vpc")) {
+        return chain("Default vs custom network", "Compare the ready-made network with one you design.", [
+          { id: "account", label: "AWS account", detail: "Choose a network" },
+          { id: "default", label: "Default VPC", detail: "Prebuilt · quick start" },
+          { id: "custom", label: "Custom VPC", detail: "Your CIDR · your routes" }
+        ], [
+          ["Start in the account", "An account can contain multiple VPCs in each Region.", "Return to the account", "The account is the scope where you select the network."],
+          ["Use the default VPC", "AWS provides default subnets and internet connectivity for quick experiments.", "Review the default setup", "The default network is convenient, but its routes and subnets may not fit production needs."]
+        ], { zones: [zone("AWS REGION", 230, 370, "zone-vpc")], topicFocus: ["default", "custom"] });
+      }
+
+      if (category === "VPC Fundamentals" && title.includes("regions")) {
+        return chain("Regions and Availability Zones", "See regional boundaries and AZ-level subnet placement.", [
+          { id: "region", label: "AWS Region", detail: "One geographic area" },
+          { id: "az-a", label: "Availability Zone A", detail: "Subnet · app tier" },
+          { id: "az-b", label: "Availability Zone B", detail: "Subnet · standby app" }
+        ], [
+          ["Choose a Region", "A VPC belongs to one AWS Region.", "Return within the Region", "Regional resources remain scoped to this Region."],
+          ["Place a subnet in AZ A", "Each subnet exists in exactly one Availability Zone.", "Keep a second AZ ready", "A second AZ helps a design tolerate an AZ outage."]
+        ], { zones: [zone("REGIONAL SCOPE", 225, 390, "zone-vpc")], topicFocus: ["region", "az-a", "az-b"] });
+      }
+
+      if (category === "VPC Fundamentals" && (title.includes("cidr") || title.includes("subnetting") || title.includes("ipv4") || title.includes("ipv6"))) {
+        const addressNodes = title.includes("cidr") || title.includes("subnetting")
+          ? [
+              { id: "vpc-range", label: "VPC CIDR", detail: "10.0.0.0/16" },
+              { id: "subnet-range", label: "Subnet CIDR", detail: "10.0.1.0/24" },
+              { id: "reserved", label: "Reserved addresses", detail: "AWS keeps 5 IPv4s" }
+            ]
+          : [
+              { id: "ipv4", label: "IPv4", detail: "10.0.1.25 · 32-bit" },
+              { id: "dualstack", label: "Dual-stack ENI", detail: "Two address families" },
+              { id: "ipv6", label: "IPv6", detail: "2001:db8::25 · 128-bit" }
+            ];
+        return chain(title.includes("cidr") || title.includes("subnetting") ? "Address space and subnet ranges" : "IPv4 and IPv6 addressing", "Watch an address range narrow down to a network interface.", addressNodes, [
+          ["Start with the network range", "A VPC CIDR defines the private address space available in the VPC.", "Keep addresses inside the VPC", "The VPC range is the parent for the subnet ranges it contains."],
+          ["Select a subnet range", "A subnet CIDR is a smaller, non-overlapping range inside the VPC.", "Account for AWS reservations", "AWS reserves five IPv4 addresses in every subnet."]
+        ], { zones: [zone("VPC · 10.0.0.0/16", 220, 400, "zone-vpc")], topicFocus: addressNodes.map(node => node.id) });
+      }
+
+      if (category === "VPC Fundamentals" && (title.includes("elastic ip") || title.includes("public ip") || title.includes("private ip"))) {
+        const elastic = title.includes("elastic");
+        return chain(elastic ? "Elastic IP association" : "Public and private IPs", "Follow how a public destination maps to an instance's private interface.", [
+          { id: "internet", label: "Internet client", detail: "Public destination" },
+          { id: elastic ? "elastic-ip" : "public-ip", label: elastic ? "Elastic IP" : "Public IPv4", detail: elastic ? "Static · remappable" : "Internet-facing address" },
+          { id: "eni", label: "Network interface", detail: "Private IP · 10.0.1.25" }
+        ], [
+          ["Find the public address", "A public IPv4 address is the internet-facing side of the connection.", "Keep the return route", "The reply uses the same public-facing mapping."],
+          [elastic ? "Resolve the Elastic IP mapping" : "Map to the private interface", elastic ? "An Elastic IP stays allocated to your account and maps to an associated resource." : "AWS maps the public IPv4 address to the instance's private IP.", "Return to the client", "The instance sends its response through the configured internet route."]
+        ], { zones: [zone("VPC NETWORK INTERFACE", 570, 220, "zone-private")], topicFocus: [elastic ? "elastic-ip" : "public-ip", "eni"] });
+      }
+
+      if (category === "VPC Fundamentals") {
+        return chain("Inside an Amazon VPC", "A private network boundary with subnets, routes, and workloads.", [
+          { id: "client", label: "Client", detail: "Starts a connection" },
+          { id: "vpc", label: "VPC", detail: "Regional network boundary" },
+          { id: "subnet", label: "Subnet", detail: "One Availability Zone" },
+          { id: "workload", label: "Workload", detail: "Private IP address" }
+        ], [
+          ["Start outside the network", "A client sends a request toward a service in AWS.", "Send the response back", "A valid route and network rules must allow the return path."],
+          ["Enter the VPC", "The VPC is an isolated network with its own address range.", "Return within the VPC", "The local route supports in-VPC communication."],
+          ["Choose a subnet", "A subnet places resources into one Availability Zone.", "Reply from the workload", "The resource uses its interface and subnet routes to respond."]
+        ], { zones: [zone("VPC · REGIONAL NETWORK", 220, 580, "zone-vpc"), zone("SUBNET · ONE AZ", 490, 260, "zone-private")], topicFocus: ["vpc", "subnet", "workload"] });
+      }
+
+      if (category === "Subnets") {
+        if (title.includes("multi-az")) {
+          return chain("Multi-AZ application placement", "Distribute subnets and healthy app capacity across isolated Availability Zones.", [
+            { id: "load-balancer", label: "Load balancer", detail: "Spans enabled AZs" },
+            { id: "az-a", label: "AZ-a subnet", detail: "Healthy app target" },
+            { id: "az-b", label: "AZ-b subnet", detail: "Independent capacity" },
+            { id: "failover", label: "Traffic failover", detail: "Use healthy AZ" }
+          ], [
+            ["Receive a request", "The load balancer can use enabled Availability Zones.", "Return through healthy capacity", "Traffic can keep flowing when one enabled AZ becomes unhealthy."],
+            ["Use the first AZ", "An app subnet belongs to one AZ and provides local workload capacity.", "Keep another AZ available", "A second subnet in another AZ provides an independent failure domain."],
+            ["Spread healthy targets", "Targets in multiple AZs give the load balancer another place to send traffic.", "Fail over to healthy targets", "Multi-AZ placement helps availability but does not replace application-level resilience."]
+          ], { zones: [zone("AVAILABILITY ZONE A", 225, 180, "zone-public"), zone("AVAILABILITY ZONE B", 430, 365, "zone-private")], topicFocus: ["az-a", "az-b", "failover"] });
+        }
+        if (title.includes("reserved")) {
+          return chain("Subnet address capacity", "See why a subnet's total IPv4 range is larger than its assignable capacity.", [
+            { id: "subnet-cidr", label: "Subnet CIDR", detail: "10.0.1.0/24 · 256 total" },
+            { id: "reserved-ip", label: "AWS reservations", detail: "5 IPv4 addresses" },
+            { id: "usable-ip", label: "Assignable addresses", detail: "251 available" }
+          ], [
+            ["Choose the subnet range", "A /24 IPv4 subnet contains 256 total addresses.", "Keep addresses within the subnet", "The subnet CIDR defines the range available to its resources."],
+            ["Exclude AWS-reserved addresses", "AWS reserves the first four and the final IPv4 address in each subnet.", "Allocate from usable capacity", "A /24 leaves 251 addresses assignable after five reservations."]
+          ], { zones: [zone("SUBNET · 10.0.1.0/24", 225, 390, "zone-vpc")], topicFocus: ["reserved-ip", "usable-ip"] });
+        }
+        if (title.includes("auto-assign")) {
+          return chain("Auto-assign public IPv4", "Follow a launch from the subnet setting to an instance's public address.", [
+            { id: "subnet-setting", label: "Subnet setting", detail: "Auto-assign public IPv4" },
+            { id: "instance-launch", label: "Instance launch", detail: "Setting can be overridden" },
+            { id: "public-address", label: "Public IPv4", detail: "Address assigned" }
+          ], [
+            ["Check the subnet setting", "A subnet can automatically assign public IPv4 addresses to new instances.", "Keep the address mapping", "The assigned public IPv4 is associated with the launched instance."],
+            ["Launch the instance", "Launch-time configuration can also control public IPv4 assignment.", "Use the assigned address", "A public address alone does not provide a route or allow inbound traffic."]
+          ], { zones: [zone("PUBLIC SUBNET · AZ-a", 225, 390, "zone-public")], topicFocus: ["subnet-setting", "public-address"] });
+        }
+        if (title.includes("public subnet")) {
+          return chain("Public subnet internet path", "A public route reaches the internet gateway, subject to resource addressing and rules.", [
+            { id: "client", label: "Internet client", detail: "Public network" },
+            { id: "igw", label: "Internet gateway", detail: "Attached to VPC" },
+            { id: "public-subnet", label: "Public subnet", detail: "Route to the IGW" }
+          ], [
+            ["Send traffic to the VPC", "The client targets a resource with a public IPv4 address or other supported public endpoint.", "Return to the internet", "The resource still needs a public address, a route, and permissive security rules."],
+            ["Pass through the internet gateway", "The subnet route table sends internet-bound traffic to the attached IGW.", "Use the public route", "The IGW supports internet communication but does not grant access by itself."]
+          ], { zones: [zone("PUBLIC SUBNET · ROUTE TO IGW", 530, 250, "zone-public")], topicFocus: ["igw", "public-subnet"] });
+        }
+        if (title.includes("private subnet")) {
+          return chain("Private subnet outbound path", "Private workloads can initiate outbound IPv4 connections through a NAT gateway.", [
+            { id: "private-workload", label: "Private workload", detail: "No public IP address" },
+            { id: "nat-gateway", label: "NAT gateway", detail: "Public subnet · outbound" },
+            { id: "igw", label: "Internet gateway", detail: "NAT's public route" },
+            { id: "internet", label: "Internet service", detail: "No inbound initiation" }
+          ], [
+            ["Start in the private subnet", "A private workload has no direct route to an internet gateway.", "Return to the private workload", "The NAT gateway allows return traffic for connections the private workload initiated."],
+            ["Route through NAT", "The private route table sends outbound IPv4 traffic to a NAT gateway.", "Translate the response", "The NAT gateway maps the reply back to the private workload."],
+            ["Exit through the IGW", "A public NAT gateway uses the internet gateway route in its public subnet.", "Return through the gateway", "Unsolicited inbound internet traffic is not forwarded to the private workload."]
+          ], { zones: [zone("PRIVATE SUBNET", 30, 190, "zone-private"), zone("PUBLIC SUBNET", 245, 190, "zone-public"), zone("INTERNET", 665, 140, "zone-vpc")], topicFocus: ["private-workload", "nat-gateway"] });
+        }
+        if (title.includes("isolated subnet")) {
+          return chain("Isolated subnet private access", "Reach a database over VPC-local routes without adding an internet path.", [
+            { id: "app", label: "Application", detail: "Private subnet" },
+            { id: "local-route", label: "VPC local route", detail: "Private CIDR only" },
+            { id: "database", label: "Isolated subnet", detail: "No internet route" }
+          ], [
+            ["Start from the application", "The app initiates a connection using the database's private IP address.", "Return over the local route", "The database replies over private VPC connectivity."],
+            ["Use the VPC-local path", "The VPC local route connects subnet CIDRs without sending traffic to the internet.", "Keep the data tier isolated", "An isolated subnet has no route to an internet or NAT gateway."]
+          ], { zones: [zone("APPLICATION SUBNET", 30, 240, "zone-private"), zone("ISOLATED DATA SUBNET", 550, 240, "zone-isolated")], topicFocus: ["local-route", "database"] });
+        }
+        const selected = title.includes("private") ? "private-subnet" : title.includes("isolated") ? "isolated-subnet" : "public-subnet";
+        return chain("Subnet placement and reachability", "Compare public, private, and isolated subnet paths.", [
+          { id: "internet", label: "Internet", detail: "External network" },
+          { id: "public-subnet", label: "Public subnet", detail: "Route to an IGW" },
+          { id: "private-subnet", label: "Private subnet", detail: "No direct IGW route" },
+          { id: "isolated-subnet", label: "Isolated subnet", detail: "No internet route" }
+        ], [
+          ["Start at the network edge", "An internet route can reach resources in a public subnet when their address and rules allow it.", "Return through the edge", "Public reachability still depends on a valid route and security rules."],
+          ["Enter the public subnet", "A public subnet has a route to an internet gateway.", "Keep app instances private", "The private subnet has no direct route to an internet gateway."],
+          ["Continue to private tiers", "Private workloads can communicate over VPC-local routes or approved NAT paths.", "Isolate the data tier", "An isolated subnet has no internet route; only approved private paths can reach it."]
+        ], { zones: [zone("PUBLIC SUBNET", 230, 180, "zone-public"), zone("PRIVATE SUBNET", 430, 180, "zone-private"), zone("ISOLATED SUBNET", 640, 165, "zone-isolated")], topicFocus: [selected] });
+      }
+
+      if (category === "Routing and Internet Connectivity") {
+        const nat = title.includes("nat");
+        const gateway = title.includes("internet gateway") || title.includes("(igw)") || title.includes("egress-only");
+        const source = nat ? "Private workload" : "Subnet";
+        const target = nat ? (title.includes("instance") ? "NAT instance" : "NAT gateway") : title.includes("egress-only") ? "Egress-only IGW" : "Internet gateway";
+        return chain(nat ? "Private subnet outbound route" : gateway ? "Gateway route decision" : "Route-table next-hop decision", "A destination match selects the next network hop.", [
+          { id: "source", label: source, detail: nat ? "Private IP · outbound flow" : "Packet destination" },
+          { id: "route-table", label: "Route table", detail: title.includes("main") ? "Main or custom" : "Longest prefix match" },
+          { id: "gateway", label: target, detail: nat ? "Outbound translation" : "Route target" },
+          { id: "destination", label: nat ? "Internet service" : title.includes("local") ? "VPC resource" : "Destination", detail: title.includes("local") ? "Local route" : "Matched destination" }
+        ], [
+          ["Inspect the destination", "A packet's destination address is compared with routes associated with its subnet.", "Return to the source", "The reply needs a valid route back to its origin."],
+          ["Choose the most specific route", "AWS uses the most specific matching destination; each subnet is associated with one route table.", "Check the return route", "Routes must support the return direction as well."],
+          [`Forward to ${target}`, nat ? "A NAT gateway lets private IPv4 workloads initiate outbound connections without accepting unsolicited inbound traffic." : "The route target determines whether traffic stays local or leaves through a gateway.", "Reply through the selected path", "The gateway and route table must support the response path."]
+        ], { zones: [zone("VPC ROUTING", 220, 390, "zone-vpc"), zone(nat ? "PUBLIC EGRESS" : "ROUTE TARGET", 640, 165, "zone-public")], topicFocus: ["route-table", "gateway"] });
+      }
+
+      if (category === "VPC Security") {
+        const access = title.includes("bastion") || title.includes("session manager");
+        const first = access ? "Administrator" : "Incoming packet";
+        const second = access ? (title.includes("session") ? "Session Manager" : "Bastion host") : "Network ACL";
+        const third = access ? "Private instance" : "Security group";
+        const fourth = access ? "Audit trail" : "Workload";
+        return chain(access ? "Controlled access to private workloads" : "Two firewall layers inspect a packet", "See the subnet filter and interface firewall in the traffic path.", [
+          { id: "source", label: first, detail: access ? "Authorized operator" : "Request source" },
+          { id: "nacl", label: second, detail: access ? "IAM / restricted entry" : "Subnet · stateless rules" },
+          { id: "sg", label: third, detail: access ? "No public SSH required" : "ENI · stateful rules" },
+          { id: "target", label: fourth, detail: access ? "Private address" : "Allowed destination" }
+        ], [
+          ["A connection begins", "Traffic first needs a route to the destination.", "Return to the source", "Replies also need an allowed return path."],
+          ["Check the subnet boundary", "Network ACL rules are stateless and evaluate inbound and outbound traffic separately.", "Check the response rules", "A stateless ACL must allow response traffic and required ephemeral ports."],
+          ["Check the interface firewall", "Security groups are stateful allow-lists attached to network interfaces.", "Allow tracked response traffic", "A security group tracks an allowed connection and permits its response."]
+        ], { zones: [zone("SUBNET BOUNDARY", 230, 180, "zone-public"), zone("INSTANCE INTERFACE", 430, 350, "zone-private")], topicFocus: ["nacl", "sg"] });
+      }
+
+      if (category === "VPC Connectivity") {
+        const middle = title.includes("transit") ? "Transit Gateway" : title.includes("privatelink") ? "PrivateLink endpoint" : title.includes("endpoint") ? (title.includes("gateway") ? "Gateway endpoint" : "Interface endpoint") : title.includes("lattice") ? "VPC Lattice" : title.includes("sharing") ? "Shared subnet" : "VPC peering";
+        const left = title.includes("endpoint") || title.includes("privatelink") ? "Consumer VPC" : "VPC A";
+        const right = title.includes("endpoint") || title.includes("privatelink") ? "AWS service" : title.includes("sharing") ? "Participant account" : "VPC B";
+        return chain("Private VPC-to-VPC connectivity", `Follow traffic through ${middle}.`, [
+          { id: "vpc-a", label: left, detail: "Private CIDR range" },
+          { id: "connection", label: middle, detail: title.includes("peering") ? "Direct · non-transitive" : "Private service path" },
+          { id: "vpc-b", label: right, detail: "Routes + policy" }
+        ], [
+          ["Start in the consumer network", "A resource initiates traffic using a private destination.", "Return to the consumer", "The other side needs a route and permission to respond."],
+          [`Cross ${middle}`, "The connection type determines what can be reached and how routing is controlled.", "Send the response over the link", "Private connectivity does not automatically grant authorization."]
+        ], { zones: [zone("CONSUMER NETWORK", 40, 260, "zone-private"), zone("PROVIDER / PEER", 550, 250, "zone-vpc")], topicFocus: ["connection", "vpc-a", "vpc-b"] });
+      }
+
+      if (category === "Hybrid Networking") {
+        const link = title.includes("direct connect") ? "Direct Connect" : title.includes("client vpn") ? "Client VPN" : "Site-to-Site VPN";
+        return chain("Connect an office network to AWS", `Follow a hybrid connection using ${link}.`, [
+          { id: "office", label: "On-premises", detail: "Customer network" },
+          { id: "customer-gateway", label: "Customer gateway", detail: "Your VPN / router" },
+          { id: "aws-gateway", label: title.includes("virtual private gateway") ? "Virtual private gateway" : link, detail: title.includes("direct connect") ? "Dedicated connection" : "Encrypted tunnel" },
+          { id: "vpc", label: "AWS VPC", detail: "Private subnet route" }
+        ], [
+          ["A private network sends traffic", "The customer network routes an AWS-bound address range toward its gateway.", "Return to the customer network", "The on-premises route and firewall must allow response traffic."],
+          ["Cross the hybrid connection", "VPN uses encrypted IPsec tunnels; Direct Connect uses a dedicated network link.", "Use the AWS-side gateway", "The AWS gateway connects the hybrid path to the VPC."],
+          ["Enter the VPC", "A VPC route table needs a route to the on-premises CIDR.", "Return over the hybrid route", "Both sides must advertise or configure compatible routes."]
+        ], { zones: [zone("CUSTOMER NETWORK", 30, 250, "zone-public"), zone("AWS NETWORK", 560, 240, "zone-vpc")], topicFocus: ["customer-gateway", "aws-gateway", "vpc"] });
+      }
+
+      if (category === "Network Interfaces and DNS") {
+        if (title.includes("dns") || title.includes("resolver") || title.includes("hosted zone")) {
+          return chain("DNS name lookup", "A client resolves a name before it connects to the service.", [
+            { id: "client", label: "Client", detail: "api.internal.example" },
+            { id: "resolver", label: "Route 53 Resolver", detail: "DNS query" },
+            { id: "dns-record", label: title.includes("private hosted") ? "Private hosted zone" : "DNS record", detail: "10.0.2.15 · TTL" },
+            { id: "service", label: "Private service", detail: "Resolved IP address" }
+          ], [
+            ["Ask for a service name", "The client sends a DNS question before it can open a network connection.", "Return the resolved address", "The client receives an address and can start the actual connection."],
+            ["Send the query to Resolver", "VPC DNS settings and Resolver rules determine how the name is looked up.", "Return the DNS answer", "The resolver sends back the matching record, subject to its TTL."],
+            ["Find the private record", "A private hosted zone returns records only to associated VPCs.", "Connect to the resolved IP", "DNS resolution identifies the destination; routes and security rules still control access."]
+          ], { zones: [zone("VPC DNS", 260, 530, "zone-vpc")], topicFocus: ["resolver", "dns-record"] });
+        }
+        if (title.includes("dhcp")) {
+          return chain("DHCP network configuration", "Watch an instance receive its VPC network settings.", [
+            { id: "instance", label: "EC2 instance", detail: "Requests configuration" },
+            { id: "dhcp", label: "DHCP option set", detail: "Domain + DNS options" },
+            { id: "dns", label: "DNS server", detail: "Resolver address" }
+          ], [
+            ["Instance requests settings", "When its network starts, the instance obtains configuration using DHCP.", "Settings stay with the instance", "The instance uses the received domain and DNS options."],
+            ["VPC supplies options", "The DHCP option set defines DNS servers and domain-name behavior for the VPC.", "Configure name resolution", "DNS options tell the instance where to send name lookups."]
+          ], { zones: [zone("VPC NETWORK SETTINGS", 220, 390, "zone-vpc")], topicFocus: ["dhcp", "dns"] });
+        }
+        return chain("Elastic network interface", "An ENI carries an instance's private network identity and security policy.", [
+          { id: "instance", label: "EC2 instance", detail: "Compute resource" },
+          { id: "eni", label: "Elastic network interface", detail: "Private IP + security groups" },
+          { id: "subnet", label: "Subnet", detail: "One AZ · one CIDR" }
+        ], [
+          ["Attach network identity", "An instance communicates through one or more attached network interfaces.", "Return through the same interface", "The ENI carries the private address and attached security groups."],
+          ["Place the ENI in a subnet", "An ENI belongs to a subnet and therefore to one Availability Zone.", "Route inside the subnet", "The subnet route table determines where traffic can go next."]
+        ], { zones: [zone("VPC · ONE AVAILABILITY ZONE", 220, 390, "zone-private")], topicFocus: ["eni", "subnet"] });
+      }
+
+      if (category === "Load Balancing") {
+        const lbType = title.includes("network load") || title.includes("(nlb)") ? "Network Load Balancer" : title.includes("gateway load") || title.includes("(gwlb)") ? "Gateway Load Balancer" : "Application Load Balancer";
+        return chain("Load balancer and healthy targets", `Follow a request through ${lbType} to a healthy target.`, [
+          { id: "client", label: "Client", detail: "HTTP / TCP request" },
+          { id: "load-balancer", label: lbType, detail: title.includes("internal") ? "Private entry point" : "Listener + rules" },
+          { id: "target-group", label: "Target group", detail: "Health checks" },
+          { id: "target", label: "Healthy target", detail: "App instance · AZ-a" }
+        ], [
+          ["A client reaches the listener", "The load balancer accepts a connection on its configured address and listener.", "Return the response", "The load balancer returns the target's response to the client."],
+          ["Apply listener rules", "The listener forwards the connection or request to a target group.", "Return through the listener", "The response follows the established load-balancer connection."],
+          ["Choose a healthy target", "Health checks decide which registered targets can receive traffic.", "Target sends its response", "Unhealthy targets are removed from normal routing until they recover."]
+        ], { zones: [zone(title.includes("internal") ? "PRIVATE SUBNETS" : "PUBLIC SUBNETS", 210, 220, "zone-public"), zone("TARGET SUBNETS", 455, 345, "zone-private")], topicFocus: ["load-balancer", "target-group", "target"] });
+      }
+
+      if (category === "Monitoring and Troubleshooting") {
+        if (title.includes("cloudwatch")) {
+          return chain("CloudWatch metrics and alarms", "Turn network metrics and logs into a visible operational signal.", [
+            { id: "aws-metric", label: "AWS network metrics", detail: "Load balancer · NAT" },
+            { id: "cloudwatch", label: "CloudWatch", detail: "Metrics + log groups" },
+            { id: "alarm", label: "Alarm", detail: "Threshold breached" },
+            { id: "operator", label: "Operator", detail: "Investigate the cause" }
+          ], [
+            ["Collect service signals", "AWS services publish metrics and can send logs to CloudWatch.", "Review the incident signal", "Metrics and logs provide evidence to guide the next troubleshooting step."],
+            ["Store and visualize data", "CloudWatch organizes metrics, logs, dashboards, and alarms.", "Read the related telemetry", "Correlate the alarm with the relevant network and application logs."],
+            ["Evaluate an alarm", "A CloudWatch alarm changes state when its metric meets the configured condition.", "Acknowledge and investigate", "An alarm highlights a condition; it does not automatically diagnose every network fault."]
+          ], { zones: [zone("OBSERVABILITY", 220, 580, "zone-vpc")], topicFocus: ["cloudwatch", "alarm", "operator"] });
+        }
+        const analyzer = title.includes("reachability");
+        return chain(analyzer ? "Analyze a configured network path" : "Observe VPC traffic and metrics", `See how ${lesson.title} helps explain network behavior.`, [
+          { id: "source", label: analyzer ? "Source resource" : "VPC traffic", detail: "Request / flow" },
+          { id: "observer", label: analyzer ? "Reachability Analyzer" : "VPC Flow Logs", detail: analyzer ? "Checks configuration" : "Flow metadata" },
+          { id: "telemetry", label: analyzer ? "Routes + rules" : "CloudWatch / S3", detail: analyzer ? "Model each hop" : "Logs + metrics" },
+          { id: "result", label: analyzer ? "Path result" : "Network insight", detail: analyzer ? "Reachable or blocked" : "Investigate traffic" }
+        ], [
+          ["Start with a network path", "Choose the source, destination, and protocol you need to understand.", "Correlate the response", "Use observed flows and service metrics to validate behavior."],
+          ["Collect network evidence", "Flow Logs record traffic metadata; Reachability Analyzer evaluates a configured path.", "Review captured evidence", "Use the results to narrow the investigation to a route or rule."],
+          ["Inspect the result", "CloudWatch can store logs and metrics and trigger alarms on important changes.", "Act on the finding", "Monitoring provides evidence; it does not automatically repair the network."]
+        ], { zones: [zone("VPC / AWS OBSERVABILITY", 210, 580, "zone-vpc")], topicFocus: ["observer", "telemetry", "result"] });
+      }
+
+      return chain("VPC request lifecycle", "A request moves through public, private, and isolated network tiers.", [
+        { id: "client", label: "Client", detail: "Starts a request" },
+        { id: "internet-gateway", label: "Internet gateway", detail: "Public VPC entry" },
+        { id: "app", label: "Application", detail: "Private subnet" },
+        { id: "database", label: "Database", detail: "Isolated subnet" }
+      ], [
+        ["Start a request", "A client connects to a service address.", "Return the response", "The response must have a valid route to the client."],
+        ["Enter through the gateway", "Public routes direct internet traffic to the internet gateway.", "Leave through the gateway", "The route and security policy must allow the return traffic."],
+        ["Reach the application", "The load balancer forwards to a healthy private application target.", "Send back the result", "The application returns its response through the established connection."]
+      ], { zones: [zone("PUBLIC SUBNET", 225, 180, "zone-public"), zone("PRIVATE SUBNET", 430, 180, "zone-private"), zone("ISOLATED SUBNET", 635, 165, "zone-isolated")], topicFocus: ["internet-gateway", "app", "database"] });
+    }
+
+    let simulationRoutes = [];
+    let currentSimulation = null;
+    const allLessons = course.flatMap((section, categoryIndex) =>
+      section.lessons.map((lesson, lessonIndex) => ({
+        title: lesson[0], description: lesson[1], takeaway: lesson[2], fact: lesson[3],
+        category: section.title, icon: section.icon, categoryIndex, lessonIndex,
+        goals: lesson.slice(4, 7), simulation: lesson[7], index: 0
+      }))
+    );
+    allLessons.forEach((lesson, index) => lesson.index = index);
+    let activeLesson = 0;
+    let activeStep = 0;
+    let playing = true;
+    let voiceEnabled = false;
+    let narrationFinished = true;
+    let narrationToken = 0;
+    let packetFrame = 0;
+    let simulationSegment = 0;
+    let segmentProgress = 0;
+    let simulationCycle = 1;
+    let lastTimestamp = 0;
+    let searchSelection = [];
+    const $ = id => document.getElementById(id);
+    const svg = document.querySelector(".diagram");
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reducedMotion) playing = false;
+
+    function renderNavigation() {
+      $("courseNav").innerHTML = course.map((section, categoryIndex) => {
+        const selected = allLessons[activeLesson]?.categoryIndex === categoryIndex;
+        const lessonButtons = section.lessons.map((lesson, lessonIndex) => {
+          const index = allLessons.findIndex(item => item.categoryIndex === categoryIndex && item.lessonIndex === lessonIndex);
+          return `<li><button class="lesson-link ${index === activeLesson ? "active" : ""}" data-lesson="${index}" aria-current="${index === activeLesson ? "page" : "false"}"><span class="lesson-dot"></span><span>${lesson[0]}</span></button></li>`;
+        }).join("");
+        return `<section class="category ${selected ? "" : "closed"}">
+          <button class="category-toggle" aria-expanded="${selected}"><span class="category-icon">${section.icon}</span><span>${section.title}</span><span class="count">${section.lessons.length}</span><span class="chevron">⌄</span></button>
+          <ul class="lesson-list">${lessonButtons}</ul>
+        </section>`;
+      }).join("");
+      $("courseNav").querySelectorAll(".lesson-link").forEach(button => button.addEventListener("click", () => selectLesson(Number(button.dataset.lesson))));
+      $("courseNav").querySelectorAll(".category-toggle").forEach(button => button.addEventListener("click", () => button.parentElement.classList.toggle("closed")));
+    }
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, char => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[char]);
+    }
+
+    function renderDiagram() {
+      const scene = currentSimulation;
+      const zones = scene.zones.map(item => `
+        <g>
+          <rect x="${item.x}" y="${item.y}" width="${item.width}" height="${item.height}" rx="12" class="zone-box zone-${item.kind.replace(/^zone-/, "")}"></rect>
+          <text x="${item.x + 13}" y="${item.y + 21}" class="zone-label">${escapeHtml(item.label)}</text>
+        </g>`).join("");
+      const routes = scene.segments.map(route => `
+        <path id="${route.path}" d="${route.pathData}" class="route-line ${route.direction === "response" ? "return" : ""}" marker-end="url(#${route.direction === "response" ? "arrowReturn" : "arrow"})"></path>`).join("");
+      const nodes = scene.nodes.map(node => {
+        const x = node.x - node.width / 2;
+        const y = node.y - 33;
+        const labelClass = node.label.length > 16 ? "node-label long" : "node-label";
+        return `<g class="node" data-node="${escapeHtml(node.id)}">
+          <rect x="${x}" y="${y}" width="${node.width}" height="66" rx="10" class="node-box"></rect>
+          <text x="${node.x}" y="${node.y - 4}" class="${labelClass}">${escapeHtml(node.label)}</text>
+          <text x="${node.x}" y="${node.y + 16}" class="node-small">${escapeHtml(node.detail)}</text>
+        </g>`;
+      }).join("");
+      svg.innerHTML = `
+        <title id="diagramTitle">${escapeHtml(scene.title)}</title>
+        <desc id="diagramDescription">${escapeHtml(scene.subtitle)}</desc>
+        <defs>
+          <marker id="arrow" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto"><path class="arrowhead" d="M0,0 L7,3.5 L0,7 Z" fill="#39352e"></path></marker>
+          <marker id="arrowReturn" markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto"><path class="arrowhead return" d="M0,0 L7,3.5 L0,7 Z" fill="#568b71"></path></marker>
+        </defs>
+        ${zones}
+        ${routes}
+        ${nodes}
+        <circle class="packet" id="packet" cx="100" cy="195" r="7"></circle>
+        <circle class="packet returning" id="returnPacket" cx="100" cy="195" r="7" opacity="0"></circle>`;
+      $("simulationTitle").textContent = scene.title;
+      $("diagramTitle").textContent = scene.title;
+    }
+
+    function render() {
+      const lesson = allLessons[activeLesson];
+      const section = course[lesson.categoryIndex];
+      currentSimulation = simulationFor(lesson);
+      simulationRoutes = currentSimulation.segments;
+      simulationSegment = Math.min(simulationSegment, simulationRoutes.length - 1);
+      $("animationStepPill").textContent = `${simulationRoutes.length} animated steps`;
+      renderDiagram();
+      $("breadcrumb").innerHTML = `VPC FIELD GUIDE &nbsp;/&nbsp; MODULE ${String(lesson.categoryIndex + 1).padStart(2, "0")}`;
+      $("pageTitle").textContent = lesson.title;
+      $("lessonNumber").textContent = `Lesson ${activeLesson + 1} of ${allLessons.length}`;
+      $("pageSubtitle").textContent = lesson.description;
+      $("categoryPill").textContent = lesson.category;
+      const isScenario = lesson.category === "Scenario-Based Practice";
+      $("detailTitle").textContent = isScenario ? "Recommended approach" : lesson.title === "Amazon VPC" ? "Start with the VPC" : `Understand ${lesson.title}`;
+      $("detailCopy").textContent = isScenario ? lesson.takeaway : lesson.description;
+      $("lessonTypeTag").textContent = isScenario ? "SCENARIO PRACTICE" : "CORE CONCEPT";
+      $("takeawayLabel").textContent = isScenario ? "Design note" : "Keep in mind";
+      $("takeawayText").textContent = isScenario ? lesson.fact : lesson.takeaway;
+      $("changedOne").textContent = lesson.goals[0];
+      $("changedTwo").textContent = lesson.goals[1];
+      $("learningGoals").innerHTML = lesson.goals.map(goal => `<li><span class="check">✓</span><span>${goal}</span></li>`).join("");
+      $("progressLabel").textContent = `${activeLesson + 1} / ${allLessons.length}`;
+      $("progressFill").style.width = `${((activeLesson + 1) / allLessons.length) * 100}%`;
+      $("backButton").disabled = activeLesson === 0;
+      $("nextButton").disabled = activeLesson === allLessons.length - 1;
+      const nextName = allLessons[activeLesson + 1]?.title;
+      $("nextButton").textContent = nextName ? `Next: ${nextName} →` : "Course complete ✓";
+      $("stepTrack").innerHTML = simulationRoutes.map((route, index) =>
+        `${index ? '<span class="step-connector"></span>' : ""}<button class="step-button ${index === activeStep ? "active" : ""}" data-step="${index}" aria-label="Step ${index + 1}: ${route.title}" aria-current="${index === activeStep ? "step" : "false"}" title="${route.title}"><span class="step-index">${index + 1}</span><span>${route.title}</span></button>`
+      ).join("");
+      $("stepTrack").querySelectorAll(".step-button").forEach(button => button.addEventListener("click", () => setStep(Number(button.dataset.step))));
+      renderStep();
+      renderNavigation();
+    }
+
+    function speakCurrentRoute() {
+      if (!voiceEnabled) return;
+      const token = ++narrationToken;
+      window.speechSynthesis.cancel();
+      const route = simulationRoutes[simulationSegment];
+      const utterance = new SpeechSynthesisUtterance(`${route.title}. ${route.copy}`);
+      utterance.lang = "en-US";
+      utterance.rate = 1.05;
+      utterance.pitch = 1;
+      narrationFinished = false;
+      utterance.onend = () => {
+        if (token === narrationToken) narrationFinished = true;
+      };
+      utterance.onerror = () => {
+        if (token === narrationToken) narrationFinished = true;
+      };
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function renderStep(shouldNarrate = true) {
+      const route = simulationRoutes[simulationSegment];
+      $("stepCount").textContent = `Step ${activeStep + 1} of ${simulationRoutes.length}`;
+      $("statStage").textContent = `${activeStep + 1} / ${simulationRoutes.length}`;
+      $("statCycle").textContent = `Cycle ${simulationCycle}`;
+      $("statTraffic").textContent = route.direction === "request" ? "Request" : "Response";
+      $("stageNumber").textContent = String(activeStep + 1);
+      $("stageTitle").textContent = route.title;
+      $("stageCopy").textContent = route.copy;
+      $("cycleStatus").textContent = `Cycle ${simulationCycle} · ${route.label}`;
+      $("stepTrack").querySelectorAll(".step-button").forEach((button, index) => {
+        button.classList.toggle("active", index === activeStep);
+        button.setAttribute("aria-current", index === activeStep ? "step" : "false");
+      });
+      $("pauseButton").textContent = playing ? "Ⅱ" : "▶";
+      $("pauseButton").setAttribute("aria-label", playing ? "Pause animation" : "Resume animation");
+      $("voiceButton").classList.toggle("active", voiceEnabled);
+      $("voiceButton").setAttribute("aria-pressed", String(voiceEnabled));
+      $("voiceButton").setAttribute("aria-label", voiceEnabled ? "Disable voice narration" : "Enable voice narration");
+      $("voiceButton").title = voiceEnabled ? "Disable voice narration" : "Enable voice narration";
+      const relevant = new Set([...currentSimulation.topicFocus, ...route.focus]);
+      document.querySelectorAll(".node[data-node]").forEach(node => {
+        node.classList.toggle("is-highlighted", relevant.has(node.dataset.node));
+        node.classList.toggle("is-dim", !relevant.has(node.dataset.node));
+      });
+      $("packet").setAttribute("opacity", route.direction === "request" ? "1" : "0");
+      $("returnPacket").setAttribute("opacity", route.direction === "response" ? "1" : "0");
+      if (shouldNarrate) speakCurrentRoute();
+    }
+
+    function setStep(index) {
+      activeStep = Math.max(0, Math.min(simulationRoutes.length - 1, index));
+      simulationSegment = activeStep;
+      segmentProgress = 0;
+      playing = false;
+      renderStep();
+      if (window.innerWidth <= 900) {
+        $("stageCard").scrollIntoView({ block: "nearest", behavior: reducedMotion ? "auto" : "smooth" });
+      }
+    }
+
+    function togglePlayback() {
+      playing = !playing;
+      if (voiceEnabled) {
+        if (playing) window.speechSynthesis.resume();
+        else window.speechSynthesis.pause();
+      }
+      renderStep(false);
+    }
+
+    function selectLesson(index) {
+      if (!Number.isInteger(index) || index < 0 || index >= allLessons.length) return;
+      activeLesson = index;
+      activeStep = 0;
+      simulationSegment = 0;
+      segmentProgress = 0;
+      simulationCycle = 1;
+      render();
+      setCourseMenuOpen(false);
+      window.scrollTo({ top: 0, behavior: reducedMotion ? "auto" : "smooth" });
+    }
+
+    function setCourseMenuOpen(open) {
+      $("sidebar").classList.toggle("mobile-open", open);
+      $("navBackdrop").classList.toggle("open", open);
+      $("menuButton").setAttribute("aria-expanded", String(open));
+      $("menuButton").setAttribute("aria-label", open ? "Close course lessons" : "Open course lessons");
+    }
+
+    function replay() {
+      simulationSegment = 0;
+      segmentProgress = 0;
+      simulationCycle = 1;
+      activeStep = 0;
+      playing = true;
+      if (voiceEnabled) window.speechSynthesis.cancel();
+      renderStep();
+    }
+
+    function animate(timestamp) {
+      const delta = lastTimestamp ? Math.min((timestamp - lastTimestamp) / 1000, .05) : 0;
+      lastTimestamp = timestamp;
+      if (playing) {
+        const narrationRoute = simulationRoutes[simulationSegment];
+        const narration = `${narrationRoute.title}. ${narrationRoute.copy}`;
+        const duration = voiceEnabled ? Math.max(4, narration.split(/\s+/).length / 2.2 + 1) : 1 / .75;
+        segmentProgress = Math.min(1, segmentProgress + delta / duration);
+        if (segmentProgress >= 1 && (!voiceEnabled || narrationFinished)) {
+          segmentProgress = 0;
+          simulationSegment = (simulationSegment + 1) % simulationRoutes.length;
+          if (simulationSegment === 0) simulationCycle += 1;
+          activeStep = simulationRoutes[simulationSegment].step;
+          renderStep();
+        }
+        const activeRoute = simulationRoutes[simulationSegment];
+        const path = $(activeRoute.path);
+        const point = path.getPointAtLength(path.getTotalLength() * segmentProgress);
+        const activePacket = $(activeRoute.direction === "request" ? "packet" : "returnPacket");
+        activePacket.setAttribute("opacity", "1");
+        const inactivePacket = $(activeRoute.direction === "request" ? "returnPacket" : "packet");
+        inactivePacket.setAttribute("opacity", "0");
+        activePacket.setAttribute("cx", point.x);
+        activePacket.setAttribute("cy", point.y);
+      }
+      packetFrame = requestAnimationFrame(animate);
+    }
+
+    function openSearch() {
+      $("searchOverlay").classList.add("open");
+      $("searchInput").value = "";
+      updateSearch("");
+      $("searchInput").focus();
+    }
+    function closeSearch() {
+      $("searchOverlay").classList.remove("open");
+      $("searchButton").focus();
+    }
+    function updateSearch(query) {
+      const normalized = query.trim().toLowerCase();
+      searchSelection = allLessons.map(lesson => {
+        const lessonTitle = lesson.title.toLowerCase();
+        const category = lesson.category.toLowerCase();
+        const searchable = `${lessonTitle} ${category} ${lesson.description}`.toLowerCase();
+        const rank = !normalized || lessonTitle === normalized ? 0
+          : lessonTitle.startsWith(normalized) ? 1
+          : lessonTitle.includes(normalized) ? 2
+          : category.includes(normalized) ? 3
+          : searchable.includes(normalized) ? 4 : Infinity;
+        return { lesson, rank };
+      }).filter(result => Number.isFinite(result.rank))
+        .sort((left, right) => left.rank - right.rank)
+        .map(result => result.lesson)
+        .slice(0, 30);
+      $("searchResults").innerHTML = searchSelection.length ? searchSelection.map((lesson, index) =>
+        `<button class="search-result" data-result="${lesson.index}" id="result-${index}"><div class="result-title">${lesson.title}</div><div class="result-category">${lesson.category}</div></button>`
+      ).join("") : '<div class="empty-results">No matching lessons. Try another VPC term.</div>';
+      $("searchResults").querySelectorAll(".search-result").forEach(button => button.addEventListener("click", () => {
+        selectLesson(Number(button.dataset.result));
+        closeSearch();
+      }));
+    }
+
+    function setTheme(theme) {
+      document.documentElement.dataset.theme = theme;
+      const dark = theme === "dark";
+      $("themeButton").textContent = dark ? "☀" : "☾";
+      $("themeButton").setAttribute("aria-label", dark ? "Switch to light theme" : "Switch to dark theme");
+      $("themeButton").title = dark ? "Switch to light theme" : "Switch to dark theme";
+      localStorage.setItem("vpc-field-guide-theme", theme);
+    }
+
+    function toggleVoice() {
+      if (typeof window.speechSynthesis === "undefined" || typeof SpeechSynthesisUtterance === "undefined") return;
+      voiceEnabled = !voiceEnabled;
+      if (voiceEnabled) {
+        playing = true;
+        segmentProgress = 0;
+        renderStep();
+      } else {
+        narrationToken += 1;
+        narrationFinished = true;
+        window.speechSynthesis.cancel();
+        renderStep(false);
+      }
+    }
+
+    if (typeof window.speechSynthesis === "undefined" || typeof SpeechSynthesisUtterance === "undefined") {
+      $("voiceButton").disabled = true;
+      $("voiceButton").title = "Voice narration is not supported by this browser";
+    }
+    setTheme(localStorage.getItem("vpc-field-guide-theme") || "light");
+    $("themeButton").addEventListener("click", () => {
+      setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark");
+    });
+    $("backButton").addEventListener("click", () => selectLesson(activeLesson - 1));
+    $("nextButton").addEventListener("click", () => selectLesson(activeLesson + 1));
+    $("replayButton").addEventListener("click", replay);
+    $("replayTop").addEventListener("click", replay);
+    $("pauseButton").addEventListener("click", togglePlayback);
+    $("voiceButton").addEventListener("click", toggleVoice);
+    $("searchButton").addEventListener("click", openSearch);
+    $("searchInput").addEventListener("input", event => updateSearch(event.target.value));
+    $("searchOverlay").addEventListener("click", event => { if (event.target === $("searchOverlay")) closeSearch(); });
+    $("menuButton").addEventListener("click", () => setCourseMenuOpen(!$("sidebar").classList.contains("mobile-open")));
+    $("navBackdrop").addEventListener("click", () => setCourseMenuOpen(false));
+    document.addEventListener("keydown", event => {
+      const searchOpen = $("searchOverlay").classList.contains("open");
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") { event.preventDefault(); openSearch(); return; }
+      if (searchOpen) {
+        if (event.key === "Escape") closeSearch();
+        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+          event.preventDefault();
+          const results = [...$("searchResults").querySelectorAll(".search-result")];
+          const current = results.indexOf(document.activeElement);
+          results[Math.max(0, Math.min(results.length - 1, current + (event.key === "ArrowDown" ? 1 : -1)))]?.focus();
+        }
+        return;
+      }
+      if (event.key === "Escape" && $("sidebar").classList.contains("mobile-open")) { setCourseMenuOpen(false); return; }
+      if (event.target instanceof HTMLInputElement) return;
+      if (event.key === "ArrowRight") selectLesson(Math.min(allLessons.length - 1, activeLesson + 1));
+      if (event.key === "ArrowLeft") selectLesson(Math.max(0, activeLesson - 1));
+      if (event.key.toLowerCase() === "r") replay();
+      if (event.code === "Space") { event.preventDefault(); togglePlayback(); }
+    });
+    render();
+    packetFrame = requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
